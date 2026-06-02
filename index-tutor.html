@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brighterly · Assessments · Tutor</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: { DEFAULT: '#F37021', dark: '#D85A1A', light: '#FFF1E6' },
+          ink: '#0F172A',
+        },
+        boxShadow: {
+          card: '0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.06)',
+          float: '0 8px 32px rgba(15,23,42,.12)',
+        },
+        animation: {
+          'fade-in': 'fadeIn .25s ease-out',
+          'slide-up': 'slideUp .35s cubic-bezier(.2,.8,.2,1)',
+          'slide-in': 'slideIn .4s cubic-bezier(.2,.8,.2,1)',
+          'pulse-ring': 'pulseRing 1.6s ease-out infinite',
+        },
+        keyframes: {
+          fadeIn: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+          slideUp: { '0%': { opacity: 0, transform: 'translateY(12px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+          slideIn: { '0%': { transform: 'translateX(100%)' }, '100%': { transform: 'translateX(0)' } },
+          pulseRing: { '0%': { boxShadow: '0 0 0 0 rgba(243,112,33,.5)' }, '100%': { boxShadow: '0 0 0 12px rgba(243,112,33,0)' } },
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .screen { min-height: 100vh; }
+  .hidden-screen { display: none !important; }
+
+  /* Fake cursor for live mirror */
+  .mirror-cursor {
+    position: absolute;
+    width: 22px; height: 22px;
+    pointer-events: none;
+    z-index: 50;
+    transition: left .6s cubic-bezier(.4,.2,.2,1), top .6s cubic-bezier(.4,.2,.2,1);
+  }
+  .mirror-cursor::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><path d='M3 2 L19 11 L11 12.5 L8.5 19 Z' fill='%23F37021' stroke='white' stroke-width='1.5' stroke-linejoin='round'/></svg>") no-repeat;
+  }
+  .mirror-cursor.thinking::after {
+    content: 'Liam';
+    position: absolute; left: 22px; top: 16px;
+    background: #F37021; color: white;
+    font-size: 11px; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* Option states in mirror */
+  .opt-hovered { background: rgba(243,112,33,.08); border-color: #F37021; }
+  .opt-selected { background: rgba(243,112,33,.18); border-color: #F37021; box-shadow: 0 0 0 2px rgba(243,112,33,.3); }
+  .opt-locked { background: rgba(16,185,129,.12); border-color: #10B981; }
+
+  /* Hesitation bar */
+  .meter { height: 6px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+  .meter > span { display: block; height: 100%; background: linear-gradient(90deg, #10B981, #F59E0B, #EF4444); transition: width .4s ease; }
+
+  /* Radar chart polygon transition */
+  .radar-poly { transition: all .9s cubic-bezier(.4,.2,.2,1); }
+
+  /* Tab underline */
+  .tab-active { color: #F37021; border-bottom-color: #F37021; }
+
+  /* Sparkle on launch */
+  .launch-pulse { animation: pulseRing 1.6s ease-out infinite; }
+</style>
+</head>
+<body class="bg-slate-50 text-ink">
+
+<!-- ─────────────────────────────────────────────────────────
+     TOP NAV (hidden on splash)
+─────────────────────────────────────────────────────────── -->
+<header id="topNav" class="hidden-screen bg-white border-b border-slate-200 sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-brand flex items-center justify-center text-white font-bold text-sm">B</div>
+        <span class="font-semibold tracking-tight">Brighterly · Tutor</span>
+      </div>
+      <nav class="flex items-center gap-1 text-sm">
+        <a class="px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100">Lessons</a>
+        <a class="px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100">Schedule</a>
+        <a class="px-3 py-1.5 rounded-md bg-brand-light text-brand-dark font-medium">📊 Assessments</a>
+        <a class="px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100">Reports</a>
+        <a class="px-3 py-1.5 rounded-md text-slate-600 hover:bg-slate-100">Library</a>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3">
+      <button class="text-slate-500 hover:text-slate-700">🔔</button>
+      <div class="flex items-center gap-2 pl-3 border-l border-slate-200">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-sm font-semibold">A</div>
+        <div class="text-sm">
+          <div class="font-medium">Anna Volkova</div>
+          <div class="text-xs text-slate-500">Tutor · Math</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 1 — LOGIN SPLASH
+─────────────────────────────────────────────────────────── -->
+<div id="screen-login" class="screen flex items-center justify-center bg-gradient-to-br from-brand-light via-white to-amber-50">
+  <div class="text-center animate-fade-in">
+    <div class="w-20 h-20 rounded-2xl bg-brand mx-auto flex items-center justify-center text-white text-3xl font-bold shadow-card">B</div>
+    <h1 class="mt-6 text-3xl font-semibold tracking-tight">Welcome back, Anna</h1>
+    <p class="mt-2 text-slate-500">Loading your dashboard…</p>
+    <div class="mt-8 w-48 mx-auto h-1 bg-slate-200 rounded-full overflow-hidden">
+      <div class="h-full bg-brand" style="animation: loadbar 1.4s ease-out forwards;"></div>
+    </div>
+    <button onclick="go('roster')" class="mt-8 text-sm text-slate-400 hover:text-slate-600 underline">skip intro</button>
+  </div>
+</div>
+<style>@keyframes loadbar { from { width: 0% } to { width: 100% } }</style>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 2 — MY KIDS ROSTER
+─────────────────────────────────────────────────────────── -->
+<div id="screen-roster" class="screen hidden-screen">
+  <main class="max-w-7xl mx-auto px-6 py-8 animate-slide-up">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Assessments · My Kids</h1>
+        <p class="text-sm text-slate-500 mt-1">3 students assigned · 1 baseline pending</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openKidTab()" class="px-3 py-2 text-sm bg-brand text-white rounded-lg hover:bg-brand-dark flex items-center gap-2 shadow-card">
+          <span>👯</span> Open student view
+          <span id="bcStatus" class="ml-1 text-[10px] uppercase tracking-wider opacity-75">not connected</span>
+        </button>
+        <button class="px-3 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">⇣ Export</button>
+        <button class="px-3 py-2 text-sm bg-ink text-white rounded-lg hover:bg-slate-700">+ Add student</button>
+      </div>
+    </div>
+
+    <!-- Filter chips -->
+    <div class="mt-6 flex items-center gap-2 text-sm">
+      <button class="px-3 py-1.5 rounded-full bg-ink text-white font-medium">All</button>
+      <button class="px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50">Math</button>
+      <button class="px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50">ELA</button>
+      <button class="px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50">Baseline pending</button>
+      <button class="px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50">Mastery dropped</button>
+      <div class="ml-auto relative">
+        <input placeholder="Search students…" class="pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30" />
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+      </div>
+    </div>
+
+    <!-- Roster table -->
+    <div class="mt-6 bg-white rounded-xl shadow-card overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left font-medium px-6 py-3">Student</th>
+            <th class="text-left font-medium px-4 py-3">Grade</th>
+            <th class="text-left font-medium px-4 py-3">Baseline</th>
+            <th class="text-left font-medium px-4 py-3">Last Unit</th>
+            <th class="text-left font-medium px-4 py-3">Mastery</th>
+            <th class="text-left font-medium px-4 py-3">Next action</th>
+            <th class="text-right font-medium px-6 py-3"></th>
+          </tr>
+        </thead>
+        <tbody id="rosterBody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 3 — KID DRAWER (right slide-in)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-kid" class="screen hidden-screen fixed inset-0 z-40">
+  <div class="absolute inset-0 bg-ink/40 animate-fade-in" onclick="go('roster')"></div>
+  <div class="absolute right-0 top-0 bottom-0 w-[78%] bg-slate-50 shadow-float animate-slide-in flex flex-col">
+    <!-- Drawer header -->
+    <div class="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div id="kidAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center text-2xl"></div>
+        <div>
+          <h2 id="kidName" class="text-xl font-semibold tracking-tight"></h2>
+          <p id="kidMeta" class="text-sm text-slate-500"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="startLessonForKid()" class="px-3 py-2 text-sm border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-medium">🔔 Ping student to join</button>
+        <button onclick="openLessonRoom()" class="px-3 py-2 text-sm bg-ink text-white rounded-lg hover:bg-slate-700 font-semibold">🎥 Open lesson room</button>
+        <button onclick="go('roster')" class="w-9 h-9 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white border-b border-slate-200 px-8 flex items-center gap-6 text-sm">
+      <button data-tab="overview" class="kid-tab py-3 border-b-2 border-transparent">Overview</button>
+      <button data-tab="assessments" class="kid-tab py-3 border-b-2 border-transparent">Assessments</button>
+      <button data-tab="mastery" class="kid-tab py-3 border-b-2 border-transparent">Mastery Map</button>
+      <button data-tab="plan" class="kid-tab py-3 border-b-2 border-transparent">Learning Plan</button>
+    </div>
+
+    <!-- Tab content -->
+    <div class="flex-1 overflow-y-auto p-8">
+      <!-- Overview tab -->
+      <section data-tab-content="overview" class="space-y-6">
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl shadow-card p-5">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">Current Mastery</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="ovMastery" class="text-3xl font-semibold">—</span>
+              <span id="ovMasteryDelta" class="text-sm font-medium"></span>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl shadow-card p-5">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">Assessments completed</div>
+            <div class="mt-2 text-3xl font-semibold" id="ovCount">—</div>
+          </div>
+          <div class="bg-white rounded-xl shadow-card p-5">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">Next lesson</div>
+            <div class="mt-2 text-lg font-semibold" id="ovNext">—</div>
+            <button class="mt-2 text-sm text-brand font-medium">Open lesson room →</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-card p-6">
+          <h3 class="font-semibold">Recent activity</h3>
+          <div id="ovTimeline" class="mt-4 space-y-3 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- Assessments tab — completed + scheduled (NO launching here) -->
+      <section data-tab-content="assessments" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-semibold">Assessments</h3>
+            <p class="text-sm text-slate-500">Completed assessments to grade, plus what's scheduled next. Assessments are launched live from the lesson room.</p>
+          </div>
+          <div class="inline-flex items-center gap-2 text-xs px-3 py-1.5 bg-slate-100 rounded-full text-slate-600">
+            <span>💡</span> To launch — open the lesson room
+          </div>
+        </div>
+
+        <!-- COMPLETED — ready to grade or already graded -->
+        <div class="bg-white rounded-xl shadow-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h4 class="font-semibold flex items-center gap-2">Completed <span id="completedCount" class="text-xs px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full font-medium">0</span></h4>
+              <p class="text-xs text-slate-500">Ready to grade · already graded</p>
+            </div>
+          </div>
+          <div id="completedList" class="divide-y divide-slate-100">
+            <!-- populated by renderCompletedList() -->
+          </div>
+          <div id="completedEmpty" class="px-6 py-10 text-center text-sm text-slate-400">
+            No completed assessments yet.<br>
+            Open the lesson room with this student to run their first one.
+          </div>
+        </div>
+
+        <!-- SCHEDULED — upcoming -->
+        <div class="bg-white rounded-xl shadow-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h4 class="font-semibold flex items-center gap-2">Scheduled <span class="text-xs px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full font-medium">3 upcoming</span></h4>
+              <p class="text-xs text-slate-500">Planned for upcoming lessons</p>
+            </div>
+            <button class="text-sm text-brand font-medium">+ Schedule assessment</button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            <div class="px-6 py-4 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold">1</div>
+                <div>
+                  <div class="font-semibold text-sm">Number Sense · Baseline</div>
+                  <div class="text-xs text-slate-500">3rd grade · 8 min · auto-graded</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-semibold">Today · 4:30pm</div>
+                <div class="text-xs text-slate-500">Next lesson with you</div>
+              </div>
+            </div>
+            <div class="px-6 py-4 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">2</div>
+                <div>
+                  <div class="font-semibold text-sm">Operations &amp; Algebra · Baseline</div>
+                  <div class="text-xs text-slate-500">3rd grade · 10 min · auto-graded</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-semibold">Thu · 4:30pm</div>
+                <div class="text-xs text-slate-500">Lesson 2 of 32</div>
+              </div>
+            </div>
+            <div class="px-6 py-4 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">3</div>
+                <div>
+                  <div class="font-semibold text-sm">Fractions · Baseline</div>
+                  <div class="text-xs text-slate-500">3rd grade · 12 min · auto-graded + empiric</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-semibold">Next week</div>
+                <div class="text-xs text-slate-500">Lesson 3 of 32</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cadence note -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 flex items-start gap-3">
+          <span class="text-xl">📅</span>
+          <div>
+            <b class="text-ink">Cadence:</b> Iteration I covers Baseline only (9 assessments). Unit assessments and Quarterly re-runs land in future iterations.
+          </div>
+        </div>
+      </section>
+
+      <!-- Mastery tab -->
+      <section data-tab-content="mastery" class="hidden">
+        <div class="bg-white rounded-xl shadow-card p-6">
+          <p class="text-sm text-slate-500">Complete an assessment to build the mastery map. Then come back here.</p>
+        </div>
+      </section>
+
+      <!-- Plan tab -->
+      <section data-tab-content="plan" class="hidden">
+        <div class="bg-white rounded-xl shadow-card p-6">
+          <p class="text-sm text-slate-500">Form the learning plan from the mastery map after the next assessment.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 4 — ASSESSMENT PICKER (modal)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-picker" class="screen hidden-screen fixed inset-0 z-50 flex items-center justify-center">
+  <div class="absolute inset-0 bg-ink/50 animate-fade-in" onclick="closePicker()"></div>
+  <div class="relative bg-white rounded-2xl shadow-float w-full max-w-5xl animate-slide-up overflow-hidden">
+    <div class="px-8 py-5 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h3 class="text-lg font-semibold">Launch baseline assessment</h3>
+        <p class="text-sm text-slate-500">Pick one of the 9 baseline assessments and the grade level for this student.</p>
+      </div>
+      <button onclick="closePicker()" class="w-9 h-9 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+    </div>
+
+    <div class="px-8 py-5 border-b border-slate-100 flex items-center gap-4 bg-slate-50">
+      <label class="text-sm font-medium">Grade level for this student:</label>
+      <select id="pickerGrade" class="px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white">
+        <option>Kindergarten</option>
+        <option>1st grade</option>
+        <option>2nd grade</option>
+        <option selected>3rd grade</option>
+        <option>4th grade</option>
+        <option>5th grade</option>
+        <option>6th grade</option>
+        <option>7th grade</option>
+        <option>8th grade</option>
+      </select>
+      <span class="text-xs text-slate-500 ml-2">Defaults to student's grade — override if needed.</span>
+    </div>
+
+    <div id="pickerGrid" class="p-8 grid grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto"></div>
+
+    <div class="px-8 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50">
+      <p id="pickerSelected" class="text-sm text-slate-500">No assessment selected</p>
+      <div class="flex items-center gap-2">
+        <button onclick="closePicker()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-white">Cancel</button>
+        <button id="pickerLaunchBtn" disabled onclick="launchAssessment()" class="px-5 py-2 bg-brand text-white text-sm font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-brand-dark">Launch & broadcast →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 5 — CONDUCTING MODE (fullscreen)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-conducting" class="screen hidden-screen fixed inset-0 z-40 bg-slate-900 text-white flex flex-col">
+  <!-- Top bar -->
+  <div class="bg-slate-800/80 backdrop-blur border-b border-slate-700 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <button onclick="leaveLessonRoom()" class="text-slate-400 hover:text-white text-sm">← Leave lesson room</button>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs font-medium text-emerald-300 uppercase tracking-wider">Live lesson · WS connected</span>
+      </div>
+      <div class="text-sm">
+        <span class="text-slate-400">With</span>
+        <span class="font-medium ml-1" id="conductKid">Liam Otero</span>
+        <span class="text-slate-400 mx-2">·</span>
+        <span id="conductTitle" class="text-slate-300">no activity yet</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <span class="text-slate-400">Elapsed</span>
+      <span id="conductTimer" class="font-mono font-semibold">0:00</span>
+    </div>
+  </div>
+
+  <div class="flex-1 flex overflow-hidden">
+    <!-- Left col: tiny video tiles -->
+    <div class="w-44 bg-slate-800 border-r border-slate-700 p-3 space-y-3 shrink-0">
+      <div class="aspect-video rounded-xl bg-gradient-to-br from-purple-400 to-pink-400 relative">
+        <div class="absolute bottom-1.5 left-1.5 text-[10px] font-semibold bg-black/40 backdrop-blur px-1.5 py-0.5 rounded">Anna (you)</div>
+        <div class="absolute inset-[35%] rounded-full bg-white/30"></div>
+      </div>
+      <div class="aspect-video rounded-xl bg-gradient-to-br from-orange-300 to-amber-400 relative flex items-center justify-center text-3xl">
+        🦊
+        <div class="absolute bottom-1.5 left-1.5 text-[10px] font-semibold bg-black/40 backdrop-blur px-1.5 py-0.5 rounded text-white">Liam</div>
+      </div>
+      <div class="bg-slate-700/60 rounded-xl p-2 flex justify-around">
+        <button class="w-7 h-7 rounded-full bg-slate-600 hover:bg-slate-500 flex items-center justify-center text-xs">🎤</button>
+        <button class="w-7 h-7 rounded-full bg-slate-600 hover:bg-slate-500 flex items-center justify-center text-xs">📷</button>
+        <button class="w-7 h-7 rounded-full bg-slate-600 hover:bg-slate-500 flex items-center justify-center text-xs">📤</button>
+      </div>
+    </div>
+
+    <!-- Middle: Mirror canvas -->
+    <div class="flex-1 p-8 relative">
+      <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">Shared canvas · student's view</div>
+      <div id="mirrorCanvas" class="relative bg-white text-ink rounded-2xl shadow-2xl overflow-hidden" style="aspect-ratio: 16/10;">
+        <!-- Idle state -->
+        <div id="mirrorIdle" class="absolute inset-0 flex flex-col items-center justify-center text-center p-10">
+          <div class="text-6xl mb-3">📝</div>
+          <h3 class="text-2xl font-semibold text-slate-700">Lesson room ready</h3>
+          <p class="mt-2 text-slate-500">Click <b>Launch activity</b> on the right to start a baseline assessment for Liam.</p>
+          <p class="mt-4 text-xs text-slate-400">Tip: Liam needs to have joined the lesson on his side first.</p>
+        </div>
+
+        <!-- Fake cursor (only visible when assessment is live) -->
+        <div id="mirrorCursor" class="mirror-cursor thinking hidden" style="left: 60%; top: 30%;"></div>
+
+        <!-- Question content rendered here when active -->
+        <div id="mirrorContent" class="p-10"></div>
+
+        <!-- Paused overlay -->
+        <div id="pausedOverlay" class="hidden absolute inset-0 bg-amber-50/95 backdrop-blur flex items-center justify-center">
+          <div class="text-center">
+            <div class="text-5xl mb-3">⏸</div>
+            <p class="text-lg font-semibold text-amber-900">Tutor paused</p>
+            <p class="text-sm text-amber-700">The student sees this on their screen.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Tutor panel -->
+    <div class="w-[360px] bg-slate-800 border-l border-slate-700 flex flex-col">
+      <!-- Activities launcher -->
+      <div class="p-5 border-b border-slate-700">
+        <div class="text-xs uppercase tracking-wider text-slate-400 mb-3 font-bold">Activities</div>
+        <button onclick="openPicker()" class="w-full px-4 py-3 bg-brand text-white rounded-lg font-semibold hover:bg-brand-dark shadow-card flex items-center justify-center gap-2">
+          <span>🎯</span> Launch activity
+        </button>
+        <p class="mt-2 text-[11px] text-slate-500">Opens the 9 baseline assessments · pick + broadcast to Liam's screen</p>
+      </div>
+
+      <!-- Question telemetry (only useful while assessment is running) -->
+      <div class="p-5 border-b border-slate-700" id="telemetryPanel">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Question</span>
+          <span id="qProgress" class="text-xs font-mono text-slate-300">—</span>
+        </div>
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Time on Q</span>
+            <span id="tQTime" class="font-mono font-semibold">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Selection changes</span>
+            <span id="tQChanges" class="font-mono font-semibold">—</span>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-slate-400">Hesitation</span>
+              <span id="tHesitLabel" class="text-xs text-slate-300">—</span>
+            </div>
+            <div class="meter"><span id="tHesitBar" style="width: 0%"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Moderation -->
+      <div class="p-5 border-b border-slate-700">
+        <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">Moderation</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="modPause()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium">⏸ Pause</button>
+          <button onclick="modHint()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium">💡 Hint</button>
+          <button onclick="modHighlight()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium">✏️ Highlight</button>
+          <button onclick="endAssessment()" class="px-3 py-2 bg-red-500/90 hover:bg-red-500 rounded-lg text-sm font-medium">⏹ End</button>
+        </div>
+      </div>
+
+      <!-- Live event log -->
+      <div class="flex-1 overflow-hidden flex flex-col">
+        <div class="p-5 pb-3 text-xs uppercase tracking-wider text-slate-400 flex items-center justify-between">
+          <span>WS event log</span>
+          <span class="text-emerald-400 normal-case">● live</span>
+        </div>
+        <div id="eventLog" class="flex-1 overflow-y-auto px-5 pb-5 font-mono text-[11px] text-slate-300 space-y-1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 6 — GRADING WORKSPACE
+─────────────────────────────────────────────────────────── -->
+<div id="screen-grading" class="screen hidden-screen">
+  <main class="max-w-7xl mx-auto px-6 py-8 animate-slide-up">
+    <div class="flex items-center justify-between">
+      <div>
+        <button onclick="go('kid')" class="text-sm text-slate-500 hover:text-slate-700">← Back to Liam's drawer</button>
+        <h1 class="mt-2 text-2xl font-semibold tracking-tight flex items-center">Grading · Number Sense · 3rd grade <span id="gradingLiveBadge"></span></h1>
+        <p class="text-sm text-slate-500 mt-1">Liam Otero · completed · auto + empiric grading</p>
+      </div>
+      <button onclick="saveGrading()" class="px-5 py-2.5 bg-brand text-white text-sm font-semibold rounded-lg shadow-card hover:bg-brand-dark">Save & build mastery map →</button>
+    </div>
+
+    <div class="mt-6 grid grid-cols-12 gap-6">
+      <!-- Question list -->
+      <aside class="col-span-3">
+        <div class="bg-white rounded-xl shadow-card p-3">
+          <div class="text-xs uppercase tracking-wider text-slate-500 px-2 py-2">5 Questions</div>
+          <div id="qList" class="space-y-1"></div>
+        </div>
+      </aside>
+
+      <!-- Question detail -->
+      <div class="col-span-9">
+        <div id="qDetail" class="bg-white rounded-xl shadow-card p-8"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 7 — MASTERY MAP
+─────────────────────────────────────────────────────────── -->
+<div id="screen-mastery" class="screen hidden-screen">
+  <main class="max-w-7xl mx-auto px-6 py-8 animate-slide-up">
+    <div class="flex items-center justify-between">
+      <div>
+        <button onclick="go('kid')" class="text-sm text-slate-500 hover:text-slate-700">← Back to Liam's drawer</button>
+        <h1 class="mt-2 text-2xl font-semibold tracking-tight">Mastery Map · Liam Otero</h1>
+        <p class="text-sm text-slate-500 mt-1">Version 2 · just now · CCSS-mapped</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="px-3 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50 bg-white">📜 Version history</button>
+        <button onclick="go('plan')" class="px-5 py-2.5 bg-brand text-white text-sm font-semibold rounded-lg shadow-card hover:bg-brand-dark">Form learning plan →</button>
+      </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-12 gap-6">
+      <div class="col-span-7 bg-white rounded-xl shadow-card p-6">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">Skill mastery (Math · Grade 3)</h3>
+          <div class="flex items-center gap-3 text-xs">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-300"></span> Previous (v1)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-brand"></span> Current (v2)</div>
+          </div>
+        </div>
+        <div id="radarChart" class="mt-4"></div>
+      </div>
+
+      <div class="col-span-5 bg-white rounded-xl shadow-card p-6">
+        <h3 class="font-semibold">Deltas vs. previous</h3>
+        <div id="deltaList" class="mt-4 space-y-3"></div>
+        <div class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+          <div class="text-xs uppercase tracking-wider text-amber-700 font-semibold">AI commentary · future iteration</div>
+          <p class="mt-1.5 text-sm text-amber-900">Plain-English summary of the deltas will appear here once shipped.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN 8 — LEARNING PLAN
+─────────────────────────────────────────────────────────── -->
+<div id="screen-plan" class="screen hidden-screen">
+  <main class="max-w-5xl mx-auto px-6 py-8 animate-slide-up">
+    <div class="flex items-center justify-between">
+      <div>
+        <button onclick="go('mastery')" class="text-sm text-slate-500 hover:text-slate-700">← Back to mastery map</button>
+        <h1 class="mt-2 text-2xl font-semibold tracking-tight">Learning plan · Liam Otero</h1>
+        <p class="text-sm text-slate-500 mt-1">Generated from mastery v2 · 6-week plan</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="downloadPdf()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50 bg-white flex items-center gap-2">📄 Generate parent PDF</button>
+        <button class="px-5 py-2.5 bg-brand text-white text-sm font-semibold rounded-lg shadow-card hover:bg-brand-dark">Present in next lesson →</button>
+      </div>
+    </div>
+
+    <div class="mt-6 bg-white rounded-xl shadow-card p-8">
+      <div class="grid grid-cols-2 gap-6">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500">Focus areas</div>
+          <ul class="mt-3 space-y-2 text-sm">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Rounding to nearest hundred (32%)</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Word problems (58%)</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Fractions intro (60%)</li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500">Strengths to maintain</div>
+          <ul class="mt-3 space-y-2 text-sm">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Place value (88%)</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Comparing numbers (82%)</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Even/odd (90%)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <div class="text-xs uppercase tracking-wider text-slate-500">6-week plan</div>
+        <div class="mt-4 space-y-3">
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W1</div>
+            <div class="text-sm"><b>Rounding intensive.</b> Daily 10-min Self-Practice on rounding to 10s and 100s. Lesson focus on visual number lines.</div>
+          </div>
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W2</div>
+            <div class="text-sm"><b>Rounding + word problems.</b> Mix rounding into word problems. Homework Help available evenings.</div>
+          </div>
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W3</div>
+            <div class="text-sm"><b>Fractions intro.</b> Halves, quarters, thirds with visual aids. Readerly story on dividing pizza for ELA tie-in.</div>
+          </div>
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W4</div>
+            <div class="text-sm"><b>Mixed practice.</b> Spiral review of rounding + fractions + word problems.</div>
+          </div>
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W5</div>
+            <div class="text-sm"><b>Confidence building.</b> Re-attempt the weakest 3 baseline questions with tutor support.</div>
+          </div>
+          <div class="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+            <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark font-semibold flex items-center justify-center text-sm shrink-0">W6</div>
+            <div class="text-sm"><b>Unit assessment.</b> Re-run a targeted assessment to measure delta. Update mastery map.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 flex items-center justify-between">
+      <button onclick="go('roster')" class="text-sm text-slate-500 hover:text-slate-700">← Back to roster</button>
+      <p class="text-xs text-slate-400">Plan auto-saved · v1</p>
+    </div>
+  </main>
+</div>
+
+<!-- ═════════════════════════════════════════════════════════
+     APP STATE + LOGIC
+═══════════════════════════════════════════════════════════ -->
+<script>
+// ──────────────── MOCK DATA ────────────────
+const KIDS = [
+  { id: 'liam',  name: 'Liam Otero',     grade: '3rd', avatar: '🦊', baseline: { status: 'ready',    label: 'Ready to run',   color: 'amber'   }, lastUnit: '—',       mastery: 65, masteryDelta: '+8', next: 'Run baseline · Number Sense', nextLesson: 'Today · 4:30pm' },
+  { id: 'mia',   name: 'Mia Kowalski',   grade: '5th', avatar: '🐬', baseline: { status: 'complete', label: '✓ 12 May',       color: 'emerald' }, lastUnit: 'Unit 3', mastery: 78, masteryDelta: '+3', next: 'Schedule Unit 4',           nextLesson: 'Tomorrow · 3:00pm' },
+  { id: 'noah',  name: 'Noah Park',      grade: '2nd', avatar: '🐢', baseline: { status: 'pending',  label: '⚠ Not started', color: 'rose'    }, lastUnit: '—',       mastery: null, masteryDelta: '', next: 'Run baseline next lesson',  nextLesson: 'Thu · 5:00pm' },
+];
+
+const ASSESSMENTS = [
+  { id: 'ns',  title: 'Number Sense',         desc: 'Counting, place value, comparing',     dur: '8 min',  scripted: true },
+  { id: 'oa',  title: 'Operations & Algebra', desc: 'Add, subtract, equations',             dur: '10 min' },
+  { id: 'nbt', title: 'Base-10 Operations',   desc: 'Multi-digit math, rounding',           dur: '8 min' },
+  { id: 'nf',  title: 'Fractions',            desc: 'Identify, compare, add fractions',     dur: '12 min' },
+  { id: 'md',  title: 'Measurement & Data',   desc: 'Length, mass, time, graphs',           dur: '10 min' },
+  { id: 'geo', title: 'Geometry',             desc: 'Shapes, symmetry, angles',             dur: '8 min' },
+  { id: 'wp',  title: 'Word Problems',        desc: 'Mixed-skill applied math',             dur: '15 min' },
+  { id: 'mr',  title: 'Math Reasoning',       desc: 'Patterns, logic, justification',       dur: '12 min' },
+  { id: 'fc',  title: 'Fluency Check',        desc: 'Speed + accuracy on basics',           dur: '6 min' },
+];
+
+const QUESTIONS = [
+  { id: 'q1', prompt: 'Which number is the greatest?',                       opts: ['427','472','742','724'],           correct: 2, studentPicks: [0,1,2], finalPick: 2 },
+  { id: 'q2', prompt: 'What is the place value of the 5 in 3,547?',          opts: ['Tens','Hundreds','Thousands','Ones'], correct: 1, studentPicks: [1],     finalPick: 1 },
+  { id: 'q3', prompt: 'Which number is between 600 and 700?',                opts: ['599','612','701','754'],           correct: 1, studentPicks: [0,1],   finalPick: 1 },
+  { id: 'q4', prompt: 'Round 348 to the nearest hundred.',                   opts: ['300','340','350','400'],           correct: 3, studentPicks: [0,2],   finalPick: 2 },
+  { id: 'q5', prompt: 'Which is an even number?',                            opts: ['27','53','84','91'],               correct: 2, studentPicks: [2],     finalPick: 2 },
+];
+
+// ──────────────── NAVIGATION ────────────────
+const SCREENS = ['login','roster','kid','picker','conducting','grading','mastery','plan'];
+let currentKid = KIDS[0];
+
+// ──────────────── BROADCAST CHANNEL (wires to kid platform) ────────────────
+const BC = new BroadcastChannel('brighterly-demo');
+const kidLive = {
+  connected: false,
+  joinedLesson: false,
+  qIdx: 0,
+  selections: {},      // qIdx -> currently selected opt
+  answers: {},         // qIdx -> { opt, correct }
+  timings: {},         // qIdx -> seconds spent (estimate)
+  qStartedAt: {},      // qIdx -> timestamp
+  changes: {},         // qIdx -> # of selection changes
+};
+
+function bcSend(msg) { try { BC.postMessage({ ...msg, _from: 'tutor', _t: Date.now() }); } catch (e) {} }
+
+BC.onmessage = (e) => {
+  const m = e.data;
+  if (!m || m._from === 'tutor') return;
+  // First contact: lock in live mode and kill any scripted student timeouts
+  if (!kidLive.connected) {
+    kidLive.connected = true;
+    if (typeof conductState !== 'undefined' && conductState.scriptedTimeouts) {
+      conductState.scriptedTimeouts.forEach(t => clearTimeout(t));
+      conductState.scriptedTimeouts = [];
+    }
+  }
+  kidLive.connected = true;
+  if (m.type === 'joined') { kidLive.joinedLesson = true; logEvent('session.start', 'Liam joined lesson room'); flash('🟢 Liam joined the lesson'); }
+  if (m.type === 'q.shown') {
+    kidLive.qIdx = m.idx;
+    kidLive.qStartedAt[m.idx] = Date.now();
+    kidLive.changes[m.idx] = 0;
+    if (document.getElementById('screen-conducting') && !document.getElementById('screen-conducting').classList.contains('hidden-screen')) {
+      conductState.qIdx = m.idx;
+      conductState.qStart = Date.now();
+      conductState.qChanges = 0;
+      conductState.hesit = 0;
+      const tQC = document.getElementById('tQChanges'); if (tQC) tQC.textContent = '0';
+      const tHB = document.getElementById('tHesitBar'); if (tHB) tHB.style.width = '5%';
+      const tHL = document.getElementById('tHesitLabel'); if (tHL) tHL.textContent = 'low';
+      renderMirrorQuestion(m.idx);
+      logEvent('question.next', `q${m.idx + 1}`);
+    }
+  }
+  if (m.type === 'selection.change') {
+    kidLive.selections[m.idx] = m.opt;
+    kidLive.changes[m.idx] = (kidLive.changes[m.idx] || 0) + 1;
+    if (document.querySelector('.opt')) {
+      document.querySelectorAll('.opt').forEach(o => o.classList.remove('opt-selected','opt-hovered'));
+      const o = document.querySelector(`[data-opt="${m.opt}"]`);
+      if (o) o.classList.add('opt-selected');
+      conductState.qChanges = kidLive.changes[m.idx];
+      const tQC = document.getElementById('tQChanges'); if (tQC) tQC.textContent = conductState.qChanges;
+      const h = Math.min(95, 22 * kidLive.changes[m.idx] + 10);
+      conductState.hesit = h;
+      const tHB = document.getElementById('tHesitBar'); if (tHB) tHB.style.width = h + '%';
+      const tHL = document.getElementById('tHesitLabel'); if (tHL) tHL.textContent = h < 30 ? 'low' : h < 65 ? 'medium' : 'high';
+      logEvent('selection.change', `opt=${String.fromCharCode(65 + m.opt)}`);
+    }
+  }
+  if (m.type === 'answer.submit') {
+    kidLive.answers[m.idx] = { opt: m.opt, correct: m.correct };
+    const startedAt = kidLive.qStartedAt[m.idx] || Date.now();
+    kidLive.timings[m.idx] = Math.round((Date.now() - startedAt) / 1000);
+    if (document.querySelector('.opt')) {
+      document.querySelectorAll('.opt').forEach(o => o.classList.remove('opt-selected','opt-hovered'));
+      const o = document.querySelector(`[data-opt="${m.opt}"]`);
+      if (o) o.classList.add('opt-locked');
+      logEvent('answer.submit', `opt=${String.fromCharCode(65 + m.opt)} · ${m.correct ? '✓' : '✗'}`);
+    }
+  }
+  if (m.type === 'assessment.complete') {
+    logEvent('activity.complete', `${m.correct}/${m.total} from kid`);
+    // Stop any scripted fallback
+    conductState.scriptedTimeouts.forEach(t => clearTimeout(t));
+    // Push to completed list so it appears in Kid Drawer → Assessments
+    try { recordCompletion(); } catch (e) {}
+    // Bring tutor to the kid drawer (Assessments tab) so they can grade
+    setTimeout(() => {
+      conductState.ended = true;
+      go('kid');
+      setTab('assessments');
+    }, 800);
+  }
+};
+
+function go(screenName) {
+  SCREENS.forEach(s => document.getElementById('screen-' + s).classList.add('hidden-screen'));
+  document.getElementById('screen-' + screenName).classList.remove('hidden-screen');
+  // top nav visible on everything except login
+  if (screenName === 'login') document.getElementById('topNav').classList.add('hidden-screen');
+  else document.getElementById('topNav').classList.remove('hidden-screen');
+  window.scrollTo(0,0);
+  if (screenName === 'roster') renderRoster();
+  if (screenName === 'kid') renderKid();
+  if (screenName === 'mastery') renderMastery();
+}
+
+// ──────────────── ROSTER ────────────────
+function renderRoster() {
+  const colorMap = { amber: 'bg-amber-50 text-amber-700', emerald: 'bg-emerald-50 text-emerald-700', rose: 'bg-rose-50 text-rose-700' };
+  document.getElementById('rosterBody').innerHTML = KIDS.map(k => `
+    <tr class="hover:bg-slate-50 cursor-pointer" onclick="openKid('${k.id}')">
+      <td class="px-6 py-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-200 to-orange-200 flex items-center justify-center text-xl">${k.avatar}</div>
+          <div>
+            <div class="font-semibold">${k.name}</div>
+            <div class="text-xs text-slate-500">${k.nextLesson}</div>
+          </div>
+        </div>
+      </td>
+      <td class="px-4 py-4 text-slate-600">${k.grade}</td>
+      <td class="px-4 py-4"><span class="text-xs px-2 py-1 rounded-full font-medium ${colorMap[k.baseline.color]}">${k.baseline.label}</span></td>
+      <td class="px-4 py-4 text-slate-600">${k.lastUnit}</td>
+      <td class="px-4 py-4">${k.mastery ? `<div class="flex items-center gap-2"><span class="font-semibold">${k.mastery}%</span><span class="text-xs text-emerald-600">${k.masteryDelta}</span></div>` : '<span class="text-slate-400 text-sm">—</span>'}</td>
+      <td class="px-4 py-4 text-slate-600 text-sm">${k.next}</td>
+      <td class="px-6 py-4 text-right whitespace-nowrap">
+        <button onclick="event.stopPropagation(); enterLessonRoomFor('${k.id}')" class="px-3 py-1.5 bg-ink text-white rounded-lg text-xs font-semibold hover:bg-slate-700 mr-2">🎥 Open lesson room</button>
+        <button class="text-brand font-medium text-sm">Open →</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function enterLessonRoomFor(kidId) {
+  currentKid = KIDS.find(k => k.id === kidId);
+  openLessonRoom();
+}
+
+function openKid(kidId) {
+  currentKid = KIDS.find(k => k.id === kidId);
+  go('kid');
+}
+
+// ──────────────── KID DRAWER ────────────────
+function renderKid() {
+  document.getElementById('kidAvatar').textContent = currentKid.avatar;
+  document.getElementById('kidName').textContent = currentKid.name;
+  document.getElementById('kidMeta').textContent = `${currentKid.grade} · Math discipline · next lesson ${currentKid.nextLesson}`;
+
+  // Overview values
+  document.getElementById('ovMastery').textContent = currentKid.mastery ? currentKid.mastery + '%' : '—';
+  document.getElementById('ovMasteryDelta').innerHTML = currentKid.masteryDelta ? `<span class="text-emerald-600">${currentKid.masteryDelta}</span>` : '';
+  document.getElementById('ovCount').textContent = currentKid.baseline.status === 'complete' ? '3' : (currentKid.baseline.status === 'ready' ? '1' : '0');
+  document.getElementById('ovNext').textContent = currentKid.nextLesson;
+
+  document.getElementById('ovTimeline').innerHTML = `
+    <div class="flex items-center gap-3 text-slate-600"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Joined lesson · 02 May (52 min)</div>
+    <div class="flex items-center gap-3 text-slate-600"><span class="w-2 h-2 rounded-full bg-brand"></span> Self-Practice · 4 sessions this week</div>
+    <div class="flex items-center gap-3 text-slate-600"><span class="w-2 h-2 rounded-full bg-purple-500"></span> AI Homework Help · 3 chats</div>
+    <div class="flex items-center gap-3 text-slate-400"><span class="w-2 h-2 rounded-full bg-slate-300"></span> Baseline pending — schedule today</div>
+  `;
+
+  // Completed assessments list
+  renderCompletedList();
+
+  // Set first tab active
+  setTab('overview');
+}
+
+// ──────────────── COMPLETED ASSESSMENTS ────────────────
+// Seed completed assessments so the Grading view is reachable without running the live flow.
+// Liam's recent baseline = 3/5 (Q4 + Q5 wrong) — gives us auto-graded correct, auto-graded incorrect, AND empiric rubric to demo.
+const completedAssessments = [
+  {
+    id: 'seed_liam_ns',
+    kidId: 'liam',
+    assessmentId: 'ns',
+    assessmentTitle: 'Number Sense · Baseline',
+    completedAt: Date.now() - 12 * 60 * 1000,    // 12 min ago
+    answers: {
+      0: { opt: 2, correct: true  },  // Q1: picked "742" → correct
+      1: { opt: 1, correct: true  },  // Q2: picked "Hundreds" → correct
+      2: { opt: 1, correct: true  },  // Q3: picked "612" → correct
+      3: { opt: 2, correct: false },  // Q4: picked "350" — should be "400" → WRONG (rounded down)
+      4: { opt: 1, correct: false },  // Q5: picked "53" — should be "84" → WRONG (parity confusion)
+    },
+    timings: { 0: 9, 1: 5, 2: 7, 3: 22, 4: 14 },
+    changes: { 0: 1, 1: 0, 2: 1, 3: 3, 4: 2 },
+    status: 'pending-grading',
+  },
+  {
+    id: 'seed_liam_oa_graded',
+    kidId: 'liam',
+    assessmentId: 'oa',
+    assessmentTitle: 'Operations & Algebra · Baseline',
+    completedAt: Date.now() - 5 * 24 * 60 * 60 * 1000,  // 5 days ago
+    answers: {
+      0: { opt: 2, correct: true  },
+      1: { opt: 1, correct: true  },
+      2: { opt: 1, correct: true  },
+      3: { opt: 3, correct: true  },
+      4: { opt: 2, correct: true  },
+    },
+    timings: { 0: 8, 1: 4, 2: 6, 3: 10, 4: 5 },
+    changes: { 0: 0, 1: 0, 2: 1, 3: 1, 4: 0 },
+    status: 'graded',
+  },
+  // Mia — one already graded, to show the roster has variety
+  {
+    id: 'seed_mia_ns_graded',
+    kidId: 'mia',
+    assessmentId: 'ns',
+    assessmentTitle: 'Number Sense · Baseline',
+    completedAt: Date.now() - 21 * 24 * 60 * 60 * 1000, // 3 weeks ago
+    answers: {
+      0: { opt: 2, correct: true  },
+      1: { opt: 1, correct: true  },
+      2: { opt: 1, correct: true  },
+      3: { opt: 3, correct: true  },
+      4: { opt: 0, correct: false },
+    },
+    timings: { 0: 6, 1: 3, 2: 5, 3: 8, 4: 12 },
+    changes: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 2 },
+    status: 'graded',
+  },
+];
+
+function renderCompletedList() {
+  const list = document.getElementById('completedList');
+  const empty = document.getElementById('completedEmpty');
+  if (!list || !empty) return;
+  const forThisKid = completedAssessments.filter(c => c.kidId === currentKid.id);
+  document.getElementById('completedCount').textContent = forThisKid.length;
+  if (forThisKid.length === 0) {
+    list.classList.add('hidden');
+    empty.classList.remove('hidden');
+    return;
+  }
+  list.classList.remove('hidden');
+  empty.classList.add('hidden');
+  list.innerHTML = forThisKid.map(c => {
+    const correctCount = Object.values(c.answers || {}).filter(a => a.correct).length;
+    const total = QUESTIONS.length;
+    const isGraded = c.status === 'graded';
+    const badge = isGraded
+      ? '<span class="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded-full font-semibold">Graded</span>'
+      : '<span class="text-xs px-2 py-1 bg-amber-50 text-amber-700 rounded-full font-semibold animate-pulse">⏳ Ready to grade</span>';
+    const action = isGraded
+      ? `<button onclick="openGradingFor('${c.id}')" class="text-sm text-slate-500 hover:text-slate-700 font-medium">Review →</button>`
+      : `<button onclick="openGradingFor('${c.id}')" class="px-3 py-1.5 bg-brand text-white rounded-lg text-sm font-semibold hover:bg-brand-dark">Grade now →</button>`;
+    return `
+      <div class="px-6 py-4 flex items-center justify-between hover:bg-slate-50">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-dark flex items-center justify-center font-bold">📝</div>
+          <div>
+            <div class="font-semibold text-sm">${c.assessmentTitle}</div>
+            <div class="text-xs text-slate-500">Completed ${timeAgo(c.completedAt)} · ${correctCount}/${total} auto-correct</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          ${badge}
+          ${action}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function timeAgo(t) {
+  const s = Math.floor((Date.now() - t) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return new Date(t).toLocaleDateString();
+}
+
+let activeCompletedId = null;
+function openGradingFor(completedId) {
+  const c = completedAssessments.find(x => x.id === completedId);
+  if (!c) return;
+  activeCompletedId = completedId;
+  // Hydrate kidLive.answers from the saved completion record so renderGrading uses these
+  kidLive.answers = c.answers || {};
+  kidLive.timings = c.timings || {};
+  kidLive.changes = c.changes || {};
+  go('grading');
+  renderGrading();
+}
+
+// When a kid completes via BC, push into completedAssessments
+function recordCompletion() {
+  if (!kidLive.connected) return;
+  const id = 'c_' + Date.now();
+  const rec = {
+    id,
+    kidId: currentKid.id,
+    assessmentId: selectedAssessment?.id || 'ns',
+    assessmentTitle: (selectedAssessment?.title || 'Number Sense') + ' · Baseline',
+    completedAt: Date.now(),
+    answers: { ...kidLive.answers },
+    timings: { ...kidLive.timings },
+    changes: { ...kidLive.changes },
+    status: 'pending-grading',
+  };
+  completedAssessments.unshift(rec);
+  flash('✅ ' + rec.assessmentTitle + ' completed by ' + currentKid.name + ' — ready to grade');
+  renderCompletedList();
+}
+
+document.querySelectorAll('.kid-tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+
+function setTab(name) {
+  document.querySelectorAll('.kid-tab').forEach(t => {
+    t.classList.remove('tab-active');
+    t.classList.add('text-slate-600');
+    if (t.dataset.tab === name) {
+      t.classList.add('tab-active');
+      t.classList.remove('text-slate-600');
+    }
+  });
+  document.querySelectorAll('[data-tab-content]').forEach(el => {
+    el.classList.toggle('hidden', el.dataset.tabContent !== name);
+  });
+}
+
+// ──────────────── PICKER ────────────────
+let selectedAssessment = null;
+
+function openPicker() {
+  selectedAssessment = null;
+  document.getElementById('pickerSelected').textContent = 'No assessment selected';
+  document.getElementById('pickerLaunchBtn').disabled = true;
+  renderPickerGrid();
+  document.getElementById('screen-picker').classList.remove('hidden-screen');
+}
+function closePicker() { document.getElementById('screen-picker').classList.add('hidden-screen'); }
+
+function renderPickerGrid() {
+  document.getElementById('pickerGrid').innerHTML = ASSESSMENTS.map((a, i) => `
+    <button data-aid="${a.id}" onclick="pickAssessment('${a.id}')" class="text-left p-5 border border-slate-200 rounded-xl hover:border-brand hover:shadow-card transition relative ${a.scripted ? 'ring-2 ring-brand/30' : ''}">
+      <div class="flex items-start justify-between">
+        <span class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-600">${i+1}</span>
+        <span class="text-xs text-slate-500">${a.dur}</span>
+      </div>
+      <div class="mt-3 font-semibold">${a.title}</div>
+      <div class="mt-1 text-xs text-slate-500">${a.desc}</div>
+      ${a.scripted ? '<div class="mt-2 inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-brand-dark font-semibold">★ demo ready</div>' : ''}
+    </button>
+  `).join('');
+}
+
+function pickAssessment(id) {
+  selectedAssessment = ASSESSMENTS.find(a => a.id === id);
+  document.querySelectorAll('#pickerGrid button').forEach(b => b.classList.remove('border-brand','bg-brand-light'));
+  const btn = document.querySelector(`[data-aid="${id}"]`);
+  btn.classList.add('border-brand','bg-brand-light');
+  document.getElementById('pickerSelected').textContent = `Selected: ${selectedAssessment.title} · ${document.getElementById('pickerGrade').value}`;
+  document.getElementById('pickerLaunchBtn').disabled = false;
+}
+
+function launchAssessment() {
+  closePicker();
+  // We're already on the lesson room; just kick off the activity
+  if (document.getElementById('mirrorIdle')) document.getElementById('mirrorIdle').classList.add('hidden');
+  if (document.getElementById('mirrorCursor')) document.getElementById('mirrorCursor').classList.remove('hidden');
+  document.getElementById('conductTitle').textContent = (selectedAssessment?.title || 'Number Sense') + ' · ' + document.getElementById('pickerGrade').value;
+  // Broadcast to kid platform — if a kid tab is open it will receive this and start the assessment for real
+  bcSend({ type: 'assessment.start', assessmentId: selectedAssessment?.id || 'ns', grade: document.getElementById('pickerGrade').value });
+  startConductingScript();
+}
+
+function openLessonRoom() {
+  go('conducting');
+  // Reset to idle state every time we enter
+  if (document.getElementById('mirrorIdle')) document.getElementById('mirrorIdle').classList.remove('hidden');
+  if (document.getElementById('mirrorCursor')) document.getElementById('mirrorCursor').classList.add('hidden');
+  document.getElementById('mirrorContent').innerHTML = '';
+  document.getElementById('conductKid').textContent = currentKid.name;
+  document.getElementById('conductTitle').textContent = 'no activity yet';
+  document.getElementById('conductTimer').textContent = '0:00';
+  document.getElementById('qProgress').textContent = '—';
+  document.getElementById('tQTime').textContent = '—';
+  document.getElementById('tQChanges').textContent = '—';
+  document.getElementById('tHesitLabel').textContent = '—';
+  document.getElementById('tHesitBar').style.width = '0%';
+  document.getElementById('eventLog').innerHTML = '<div class="text-slate-500">Waiting for activity…</div>';
+}
+
+function leaveLessonRoom() {
+  // Clean up scripted student timeouts and return to roster
+  if (typeof conductState !== 'undefined' && conductState.scriptedTimeouts) {
+    conductState.scriptedTimeouts.forEach(t => clearTimeout(t));
+  }
+  if (typeof conductState !== 'undefined' && conductState.timer) {
+    clearInterval(conductState.timer);
+  }
+  go('roster');
+}
+
+// ──────────────── CONDUCTING MODE — SCRIPTED MIRROR ────────────────
+let conductState = {
+  startedAt: null, qIdx: 0, qStart: null, qChanges: 0, hesit: 0,
+  timer: null, qTimer: null, paused: false, ended: false, scriptedTimeouts: [],
+};
+
+function logEvent(type, payload) {
+  const el = document.getElementById('eventLog');
+  const t = ((Date.now() - conductState.startedAt) / 1000).toFixed(1);
+  const colors = {
+    'session.start': 'text-emerald-400',
+    'cursor.move': 'text-slate-500',
+    'selection.change': 'text-amber-300',
+    'answer.submit': 'text-cyan-300',
+    'question.next': 'text-purple-300',
+    'mod.pause': 'text-red-300',
+    'mod.hint': 'text-yellow-300',
+    'mod.highlight': 'text-blue-300',
+    'mod.skip': 'text-pink-300',
+    'session.end': 'text-emerald-400',
+  };
+  el.insertAdjacentHTML('beforeend', `<div class="${colors[type] || ''}">${t.padStart(5,' ')}s  ${type}${payload ? ' · ' + payload : ''}</div>`);
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderMirrorQuestion(qIdx) {
+  const q = QUESTIONS[qIdx];
+  document.getElementById('mirrorContent').innerHTML = `
+    <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Question ${qIdx+1} of 5 · Number Sense</div>
+    <h2 class="text-2xl font-semibold tracking-tight">${q.prompt}</h2>
+    <div class="mt-8 grid grid-cols-2 gap-3 max-w-2xl">
+      ${q.opts.map((o,i) => `
+        <div data-opt="${i}" class="opt px-5 py-4 border-2 border-slate-200 rounded-xl text-lg font-medium transition-all">
+          <span class="text-slate-400 text-sm mr-3 font-mono">${String.fromCharCode(65+i)}</span> ${o}
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.getElementById('qProgress').textContent = `${qIdx+1} / 5`;
+}
+
+function moveCursorTo(selector) {
+  const target = document.querySelector(selector);
+  const canvas = document.getElementById('mirrorCanvas');
+  if (!target || !canvas) return;
+  const tRect = target.getBoundingClientRect();
+  const cRect = canvas.getBoundingClientRect();
+  const x = tRect.left - cRect.left + tRect.width * 0.6;
+  const y = tRect.top - cRect.top + tRect.height * 0.55;
+  const cur = document.getElementById('mirrorCursor');
+  cur.style.left = x + 'px';
+  cur.style.top = y + 'px';
+  logEvent('cursor.move', `(${Math.round(x)},${Math.round(y)})`);
+}
+
+function hoverOpt(idx) {
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('opt-hovered'));
+  const o = document.querySelector(`[data-opt="${idx}"]`);
+  if (o) o.classList.add('opt-hovered');
+  moveCursorTo(`[data-opt="${idx}"]`);
+}
+
+function selectOpt(idx) {
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('opt-selected','opt-hovered'));
+  const o = document.querySelector(`[data-opt="${idx}"]`);
+  if (o) o.classList.add('opt-selected');
+  conductState.qChanges++;
+  document.getElementById('tQChanges').textContent = conductState.qChanges;
+  // hesitation up
+  const h = Math.min(95, conductState.hesit + 22);
+  conductState.hesit = h;
+  document.getElementById('tHesitBar').style.width = h + '%';
+  document.getElementById('tHesitLabel').textContent = h < 30 ? 'low' : h < 65 ? 'medium' : 'high';
+  logEvent('selection.change', `opt=${String.fromCharCode(65+idx)}`);
+}
+
+function lockAnswer(idx) {
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('opt-selected','opt-hovered'));
+  const o = document.querySelector(`[data-opt="${idx}"]`);
+  if (o) o.classList.add('opt-locked');
+  logEvent('answer.submit', `opt=${String.fromCharCode(65+idx)}`);
+}
+
+function startConductingScript() {
+  conductState = {
+    startedAt: Date.now(), qIdx: 0, qStart: Date.now(), qChanges: 0, hesit: 0,
+    timer: null, qTimer: null, paused: false, ended: false, scriptedTimeouts: [],
+  };
+  document.getElementById('eventLog').innerHTML = '';
+  document.getElementById('mirrorCursor').style.left = '55%';
+  document.getElementById('mirrorCursor').style.top = '30%';
+  logEvent('session.start', 'WS connected · Liam joined');
+  setTimeout(() => logEvent('activity.start', 'Number Sense · grade 3'), 300);
+
+  // Global elapsed timer
+  conductState.timer = setInterval(() => {
+    if (conductState.ended) return;
+    const s = Math.floor((Date.now() - conductState.startedAt) / 1000);
+    document.getElementById('conductTimer').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    if (!conductState.paused) {
+      const qs = Math.floor((Date.now() - conductState.qStart) / 1000);
+      document.getElementById('tQTime').textContent = qs + 's';
+    }
+  }, 250);
+
+  // Run script for first Q
+  setTimeout(() => playQuestion(0), 800);
+}
+
+function playQuestion(idx) {
+  if (conductState.ended) return;
+  if (idx >= QUESTIONS.length) { finishScript(); return; }
+  // If a real kid is connected via BC, defer entirely — they'll drive the events
+  if (kidLive.connected) {
+    if (!document.getElementById('mirrorContent').innerHTML.includes('Question')) {
+      renderMirrorQuestion(idx);
+      const c = document.getElementById('mirrorContent');
+      c.insertAdjacentHTML('afterbegin', '<div class="absolute top-4 right-4 text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded-full font-semibold">🟢 Live · Liam connected</div>');
+    }
+    return;
+  }
+  conductState.qIdx = idx;
+  conductState.qStart = Date.now();
+  conductState.qChanges = 0;
+  conductState.hesit = 0;
+  document.getElementById('tQChanges').textContent = '0';
+  document.getElementById('tHesitBar').style.width = '5%';
+  document.getElementById('tHesitLabel').textContent = 'low';
+  renderMirrorQuestion(idx);
+  logEvent('question.next', `q${idx+1}`);
+
+  const q = QUESTIONS[idx];
+  // Schedule hovers + selects
+  let t = 1200;
+  q.studentPicks.forEach((opt, i) => {
+    const isFinal = (i === q.studentPicks.length - 1) && opt === q.finalPick;
+    conductState.scriptedTimeouts.push(setTimeout(() => { if (!conductState.paused && !conductState.ended) hoverOpt(opt); }, t));
+    t += 900;
+    conductState.scriptedTimeouts.push(setTimeout(() => { if (!conductState.paused && !conductState.ended) selectOpt(opt); }, t));
+    t += 1100;
+  });
+  // Final lock + advance
+  conductState.scriptedTimeouts.push(setTimeout(() => {
+    if (conductState.paused || conductState.ended) return;
+    lockAnswer(q.finalPick);
+  }, t));
+  t += 1400;
+  conductState.scriptedTimeouts.push(setTimeout(() => {
+    if (conductState.paused || conductState.ended) return;
+    playQuestion(idx + 1);
+  }, t));
+}
+
+function finishScript() {
+  logEvent('activity.complete', '5/5 submitted');
+  // Auto-trigger end after a beat
+  setTimeout(() => { if (!conductState.ended) endAssessment(); }, 1800);
+}
+
+function endAssessment() {
+  conductState.ended = true;
+  clearInterval(conductState.timer);
+  conductState.scriptedTimeouts.forEach(t => clearTimeout(t));
+  logEvent('session.end', 'tutor ended → grading');
+  setTimeout(() => { go('grading'); renderGrading(); }, 600);
+}
+
+// Moderation controls
+function modPause() {
+  conductState.paused = !conductState.paused;
+  document.getElementById('pausedOverlay').classList.toggle('hidden', !conductState.paused);
+  logEvent('mod.pause', conductState.paused ? 'on' : 'off');
+}
+function modHint() {
+  logEvent('mod.hint', 'sent → student');
+  flash('💡 Hint sent to student');
+}
+function modHighlight() {
+  logEvent('mod.highlight', 'overlay on question');
+  const c = document.getElementById('mirrorContent').querySelector('h2');
+  if (c) {
+    c.style.transition = 'background .4s';
+    c.style.background = 'rgba(243,196,33,.25)';
+    setTimeout(() => c.style.background = 'transparent', 1800);
+  }
+}
+function modSkip() {
+  logEvent('mod.skip', 'q' + (conductState.qIdx+1));
+  conductState.scriptedTimeouts.forEach(t => clearTimeout(t));
+  playQuestion(conductState.qIdx + 1);
+}
+
+function flash(msg) {
+  const el = document.createElement('div');
+  el.className = 'fixed bottom-8 right-8 bg-ink text-white text-sm px-4 py-2.5 rounded-lg shadow-float animate-slide-up z-[60]';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+// ──────────────── GRADING ────────────────
+// Resolves the student's final answer for a question: prefers real kid answer (BC), falls back to scripted finalPick
+function kidPickFor(i) { return kidLive.answers[i]?.opt ?? QUESTIONS[i].finalPick; }
+function kidTimingFor(i) { return kidLive.timings[i] ?? [8,4,6,18,5][i]; }
+function kidChangesFor(i) { return kidLive.changes[i] ?? [2,0,1,1,0][i]; }
+
+function renderGrading() {
+  const liveBadge = kidLive.connected ? '<span class="ml-2 text-[10px] px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full font-semibold">LIVE · from Liam</span>' : '<span class="ml-2 text-[10px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full font-semibold">DEMO MODE</span>';
+  // Decorate header dynamically
+  const headerExtra = document.getElementById('gradingLiveBadge');
+  if (headerExtra) headerExtra.innerHTML = liveBadge;
+  // Q list
+  document.getElementById('qList').innerHTML = QUESTIONS.map((q, i) => {
+    const pick = kidPickFor(i);
+    const correct = pick === q.correct;
+    const empiricNeeded = !correct;
+    const badge = correct
+      ? '<span class="text-emerald-600">✓</span>'
+      : '<span class="text-red-500">✗</span>';
+    const sub = correct ? 'Auto · correct' : 'Needs review';
+    return `
+      <button onclick="showQ(${i})" data-qi="${i}" class="qlist-btn w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 ${i===0?'bg-brand-light':''}">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium">Q${i+1}</span>
+          ${badge}
+        </div>
+        <div class="text-xs text-slate-500 mt-0.5">${sub}</div>
+      </button>
+    `;
+  }).join('');
+  showQ(0);
+}
+
+function showQ(idx) {
+  document.querySelectorAll('.qlist-btn').forEach((b,i) => b.classList.toggle('bg-brand-light', i === idx));
+  const q = QUESTIONS[idx];
+  const pick = kidPickFor(idx);
+  const correct = pick === q.correct;
+  const empiric = !correct;
+  const tSec = kidTimingFor(idx);
+  const changes = kidChangesFor(idx);
+  const hesit = changes >= 2 ? 'high' : changes === 1 ? 'medium' : 'low';
+  document.getElementById('qDetail').innerHTML = `
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-500">Question ${idx+1} of 5</div>
+        <h3 class="mt-1 text-xl font-semibold">${q.prompt}</h3>
+      </div>
+      ${correct
+        ? '<span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">Auto-graded · ✓ Correct</span>'
+        : '<span class="text-xs px-3 py-1 rounded-full bg-red-50 text-red-700 font-medium">Auto-graded · ✗ Incorrect</span>'}
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3 max-w-2xl">
+      ${q.opts.map((o,i) => {
+        const isStudent = i === pick;
+        const isCorrect = i === q.correct;
+        let cls = 'border-slate-200';
+        if (isCorrect) cls = 'border-emerald-400 bg-emerald-50';
+        if (isStudent && !isCorrect) cls = 'border-red-400 bg-red-50';
+        if (isStudent && isCorrect) cls = 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200';
+        return `
+          <div class="px-5 py-4 border-2 rounded-xl ${cls} relative">
+            <span class="text-slate-400 text-sm mr-3 font-mono">${String.fromCharCode(65+i)}</span> <span class="font-medium">${o}</span>
+            ${isStudent ? '<span class="ml-2 text-xs px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">student answer</span>' : ''}
+            ${isCorrect && !isStudent ? '<span class="ml-2 text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">correct</span>' : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="mt-8 grid grid-cols-3 gap-4 text-sm">
+      <div class="p-4 bg-slate-50 rounded-lg"><div class="text-xs text-slate-500 uppercase tracking-wider">Time on Q</div><div class="mt-1 font-semibold">${tSec}s</div></div>
+      <div class="p-4 bg-slate-50 rounded-lg"><div class="text-xs text-slate-500 uppercase tracking-wider">Selection changes</div><div class="mt-1 font-semibold">${changes}</div></div>
+      <div class="p-4 bg-slate-50 rounded-lg"><div class="text-xs text-slate-500 uppercase tracking-wider">Hesitation</div><div class="mt-1 font-semibold">${hesit}</div></div>
+    </div>
+
+    ${empiric ? `
+      <div class="mt-8 p-5 border border-amber-200 bg-amber-50 rounded-xl">
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-semibold uppercase tracking-wider">Empiric rubric</span>
+          <span class="text-sm text-amber-900">Tutor judgment needed — student showed working but landed wrong.</span>
+        </div>
+        <div class="mt-4 space-y-2 text-sm">
+          <label class="flex items-center gap-3"><input type="checkbox" checked class="rounded text-brand"> Understood what 'round to nearest hundred' means</label>
+          <label class="flex items-center gap-3"><input type="checkbox" checked class="rounded text-brand"> Showed working / explained reasoning</label>
+          <label class="flex items-center gap-3"><input type="checkbox" class="rounded text-brand"> Got the correct answer</label>
+          <label class="flex items-center gap-3"><input type="checkbox" class="rounded text-brand"> Confident on similar question</label>
+        </div>
+        <textarea class="mt-3 w-full text-sm px-3 py-2 border border-amber-200 rounded-lg bg-white" rows="2" placeholder="Tutor note...">Rounded down instead of up. Needs visual number-line practice.</textarea>
+        <div class="mt-3 flex items-center gap-3 text-sm">
+          <span class="text-slate-600">Score:</span>
+          <div class="flex gap-1">
+            ${[0,1,2,3,4].map(s => `<button class="w-9 h-9 rounded-lg border ${s===2?'border-brand bg-brand text-white':'border-slate-200 hover:bg-slate-50'}">${s}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+function saveGrading() {
+  // Mark the active completed record as graded
+  if (activeCompletedId) {
+    const rec = completedAssessments.find(c => c.id === activeCompletedId);
+    if (rec) rec.status = 'graded';
+  }
+  go('mastery');
+}
+
+// ──────────────── MASTERY MAP — SVG RADAR ────────────────
+const RADAR_SKILLS = [
+  { name: 'Number Sense',    prev: 58, curr: 72 },
+  { name: 'Operations',      prev: 55, curr: 64 },
+  { name: 'Fractions',       prev: 50, curr: 60 },
+  { name: 'Measurement',     prev: 70, curr: 75 },
+  { name: 'Geometry',        prev: 80, curr: 82 },
+  { name: 'Word Problems',   prev: 48, curr: 58 },
+];
+
+function renderMastery() {
+  const size = 420, cx = size/2, cy = size/2, R = 160;
+  const n = RADAR_SKILLS.length;
+  const angle = (i) => -Math.PI/2 + (i * 2 * Math.PI / n);
+  const pt = (i, val) => {
+    const r = R * (val / 100);
+    return [cx + r * Math.cos(angle(i)), cy + r * Math.sin(angle(i))];
+  };
+  const labelPt = (i) => {
+    const r = R + 24;
+    return [cx + r * Math.cos(angle(i)), cy + r * Math.sin(angle(i))];
+  };
+
+  // Grid rings
+  let grid = '';
+  [20,40,60,80,100].forEach(pct => {
+    const pts = RADAR_SKILLS.map((_, i) => pt(i, pct).join(',')).join(' ');
+    grid += `<polygon points="${pts}" fill="none" stroke="#E2E8F0" stroke-width="1" />`;
+  });
+  // Axes
+  let axes = '';
+  RADAR_SKILLS.forEach((_, i) => {
+    const [x,y] = pt(i, 100);
+    axes += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E2E8F0" stroke-width="1" />`;
+  });
+  // Previous polygon (gray)
+  const prevPts = RADAR_SKILLS.map((s,i) => pt(i, s.prev).join(',')).join(' ');
+  // Current polygon (brand) — animate from prev
+  const currPts = RADAR_SKILLS.map((s,i) => pt(i, s.curr).join(',')).join(' ');
+  // Labels
+  let labels = '';
+  RADAR_SKILLS.forEach((s, i) => {
+    const [x,y] = labelPt(i);
+    const anchor = Math.abs(x - cx) < 1 ? 'middle' : (x < cx ? 'end' : 'start');
+    labels += `<text x="${x}" y="${y}" text-anchor="${anchor}" alignment-baseline="middle" font-size="12" font-weight="600" fill="#475569">${s.name}</text>`;
+    labels += `<text x="${x}" y="${y+14}" text-anchor="${anchor}" alignment-baseline="middle" font-size="11" fill="#94A3B8">${s.curr}%</text>`;
+  });
+  // Dots on current
+  let dots = '';
+  RADAR_SKILLS.forEach((s,i) => {
+    const [x,y] = pt(i, s.curr);
+    dots += `<circle cx="${x}" cy="${y}" r="4" fill="#F37021" stroke="white" stroke-width="2" />`;
+  });
+
+  document.getElementById('radarChart').innerHTML = `
+    <svg viewBox="0 0 ${size} ${size}" class="w-full" style="max-width:520px;margin:0 auto;display:block;">
+      ${grid}
+      ${axes}
+      <polygon class="radar-poly" points="${prevPts}" fill="#94A3B8" fill-opacity="0.2" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3" />
+      <polygon class="radar-poly" points="${currPts}" fill="#F37021" fill-opacity="0.25" stroke="#F37021" stroke-width="2" />
+      ${dots}
+      ${labels}
+    </svg>
+  `;
+
+  // Deltas
+  document.getElementById('deltaList').innerHTML = RADAR_SKILLS.map(s => {
+    const delta = s.curr - s.prev;
+    const color = delta > 5 ? 'text-emerald-600' : delta > 0 ? 'text-emerald-500' : 'text-slate-500';
+    const arrow = delta > 0 ? '↑' : delta === 0 ? '→' : '↓';
+    return `
+      <div class="flex items-center justify-between text-sm">
+        <span class="font-medium">${s.name}</span>
+        <div class="flex items-center gap-3">
+          <span class="text-slate-400">${s.prev}% → <b class="text-ink">${s.curr}%</b></span>
+          <span class="${color} font-semibold w-12 text-right">${arrow} ${delta>0?'+':''}${delta}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ──────────────── PLAN ────────────────
+function downloadPdf() {
+  flash('📄 Parent PDF generated · liam-plan-v1.pdf');
+}
+
+// ──────────────── CROSS-TAB DEMO HELPERS ────────────────
+function openKidTab() {
+  // Open the kid platform in a new window so two-tab sync demo works
+  window.open('./index.html', '_blank', 'width=1200,height=820');
+  flash('🪟 Opened student platform in a new window. They share the same BroadcastChannel.');
+}
+function startLessonForKid() {
+  // Fires the T-0 modal on the kid's side
+  bcSend({ type: 'modal' });
+  flash('🔔 Lesson modal fired on student side');
+}
+
+// Reflect BC status in the top-bar pill
+setInterval(() => {
+  const el = document.getElementById('bcStatus');
+  if (!el) return;
+  if (kidLive.connected) { el.textContent = kidLive.joinedLesson ? 'IN LESSON' : 'CONNECTED'; el.classList.add('text-emerald-200'); }
+  else { el.textContent = 'not connected'; el.classList.remove('text-emerald-200'); }
+}, 1000);
+
+// ──────────────── BOOT ────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Auto-advance from login after 1.8s
+  setTimeout(() => go('roster'), 1800);
+});
+</script>
+
+</body>
+</html>

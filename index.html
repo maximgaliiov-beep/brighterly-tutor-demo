@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brighterly · Student Platform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand:   { DEFAULT: '#F37021', dark: '#D85A1A', light: '#FFF1E6', deep: '#A63E0D' },
+          sun:     { DEFAULT: '#FFC857', light: '#FFF1D0' },
+          sky:     { DEFAULT: '#3DA9FC', light: '#E6F4FF' },
+          mint:    { DEFAULT: '#22C55E', light: '#E7FBEF' },
+          grape:   { DEFAULT: '#8B5CF6', light: '#F1ECFE' },
+          ink:     '#0F172A',
+        },
+        boxShadow: {
+          card:  '0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06)',
+          tile:  '0 2px 4px rgba(15,23,42,.06), 0 12px 32px rgba(15,23,42,.08)',
+          float: '0 12px 48px rgba(15,23,42,.18)',
+        },
+        animation: {
+          'fade-in':   'fadeIn .35s ease-out',
+          'slide-up':  'slideUp .45s cubic-bezier(.2,.8,.2,1)',
+          'bounce-in': 'bounceIn .55s cubic-bezier(.34,1.56,.64,1)',
+          'shake':     'shake .5s ease-in-out',
+          'pulse-ring':'pulseRing 2s ease-out infinite',
+          'wiggle':    'wiggle 1.2s ease-in-out infinite',
+          'pop':       'pop .25s ease-out',
+        },
+        keyframes: {
+          fadeIn:    { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+          slideUp:   { '0%': { opacity: 0, transform: 'translateY(16px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+          bounceIn:  { '0%': { opacity: 0, transform: 'scale(.85)' }, '100%': { opacity: 1, transform: 'scale(1)' } },
+          shake:     { '0%,100%':{transform:'translateX(0)'},'25%':{transform:'translateX(-6px)'},'75%':{transform:'translateX(6px)'} },
+          pulseRing: { '0%': { boxShadow: '0 0 0 0 rgba(243,112,33,.5)' }, '100%': { boxShadow: '0 0 0 18px rgba(243,112,33,0)' } },
+          wiggle:    { '0%,100%': { transform: 'rotate(-3deg)' }, '50%': { transform: 'rotate(3deg)' } },
+          pop:       { '0%': { transform: 'scale(.92)' }, '60%': { transform: 'scale(1.05)' }, '100%': { transform: 'scale(1)' } },
+        },
+      }
+    }
+  }
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .screen { min-height: 100vh; }
+  .hidden-screen { display: none !important; }
+
+  /* Kid playful gradients */
+  .bg-hub { background: radial-gradient(at 0% 0%, #FFF1E6 0%, transparent 40%), radial-gradient(at 100% 0%, #E6F4FF 0%, transparent 40%), radial-gradient(at 50% 100%, #F1ECFE 0%, transparent 35%), #FAFAFC; }
+
+  /* Tile shimmer on hover */
+  .tile { transition: transform .25s ease, box-shadow .25s ease; }
+  .tile:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(15,23,42,.14); }
+  .tile:active { transform: translateY(-1px) scale(.99); }
+
+  /* Lesson room dark theme */
+  .room-bg { background: linear-gradient(180deg, #0B1220 0%, #1E293B 100%); }
+
+  /* Tutor video mock */
+  .tutor-cam { background: linear-gradient(135deg, #FBA74A 0%, #F37021 50%, #D85A1A 100%); position: relative; }
+  .tutor-cam::before {
+    content: ''; position: absolute; inset: 30% 30% 20% 30%;
+    background: radial-gradient(circle, #FFE8D1 0%, rgba(255,232,209,.6) 60%, transparent 80%);
+    border-radius: 50%;
+  }
+
+  /* Activity option states */
+  .ans-opt { transition: all .2s ease; }
+  .ans-opt:hover { border-color: #F37021; background: #FFF1E6; }
+  .ans-opt.selected { border-color: #F37021; background: #FFE8D1; box-shadow: 0 0 0 4px rgba(243,112,33,.15); }
+  .ans-opt.correct { border-color: #22C55E; background: #E7FBEF; }
+  .ans-opt.wrong { border-color: #EF4444; background: #FEE2E2; }
+
+  /* WS connection dot */
+  .ws-dot { animation: pulseRing 2s ease-out infinite; }
+
+  /* Read-aloud bars */
+  .voice-bar { display:inline-block; width:4px; margin: 0 2px; background:#F37021; border-radius:2px; animation: voicewave 1s ease-in-out infinite; }
+  .voice-bar:nth-child(2) { animation-delay: .1s; }
+  .voice-bar:nth-child(3) { animation-delay: .2s; }
+  .voice-bar:nth-child(4) { animation-delay: .3s; }
+  .voice-bar:nth-child(5) { animation-delay: .4s; }
+  @keyframes voicewave { 0%,100% { height: 8px; } 50% { height: 28px; } }
+
+  /* Hide scrollbars cleanly */
+  .scroll-clean::-webkit-scrollbar { width: 6px; }
+  .scroll-clean::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 6px; }
+</style>
+</head>
+<body class="bg-slate-50 text-ink">
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: LOGIN (kid avatar + PIN, super quick)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-login" class="screen flex items-center justify-center bg-hub">
+  <div class="text-center animate-fade-in">
+    <div class="w-16 h-16 rounded-2xl bg-brand mx-auto flex items-center justify-center text-white text-2xl font-black shadow-card">B</div>
+    <p class="mt-4 text-sm uppercase tracking-widest text-slate-500 font-semibold">Brighterly · Student</p>
+    <h1 class="mt-6 text-2xl font-bold tracking-tight">Who's learning today?</h1>
+
+    <div class="mt-8 flex items-center justify-center gap-4">
+      <button onclick="loginAs('liam')" class="group">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-orange-200 to-amber-300 flex items-center justify-center text-5xl shadow-card group-hover:scale-105 transition">🦊</div>
+        <div class="mt-2 font-semibold">Liam</div>
+        <div class="text-xs text-slate-500">3rd grade</div>
+      </button>
+      <button class="group opacity-60">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-sky-200 to-blue-300 flex items-center justify-center text-5xl shadow-card">🐬</div>
+        <div class="mt-2 font-semibold">Mia</div>
+        <div class="text-xs text-slate-500">5th grade</div>
+      </button>
+      <button class="group opacity-60">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-green-200 to-emerald-300 flex items-center justify-center text-5xl shadow-card">🐢</div>
+        <div class="mt-2 font-semibold">Noah</div>
+        <div class="text-xs text-slate-500">2nd grade</div>
+      </button>
+    </div>
+    <p class="mt-8 text-xs text-slate-400">Trusted-device login · PIN saved · powered by parent's Client Space</p>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: PIN ENTRY (quick)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-pin" class="screen hidden-screen flex items-center justify-center bg-hub">
+  <div class="text-center animate-bounce-in">
+    <div class="w-28 h-28 mx-auto rounded-3xl bg-gradient-to-br from-orange-200 to-amber-300 flex items-center justify-center text-6xl shadow-card">🦊</div>
+    <h2 class="mt-4 text-xl font-bold">Hi, Liam!</h2>
+    <p class="mt-1 text-sm text-slate-500">Type your PIN to continue</p>
+    <div id="pinDots" class="mt-6 flex justify-center gap-3"></div>
+    <div class="mt-8 grid grid-cols-3 gap-3 w-64 mx-auto">
+      <button onclick="pinTap(1)" class="pin-btn">1</button>
+      <button onclick="pinTap(2)" class="pin-btn">2</button>
+      <button onclick="pinTap(3)" class="pin-btn">3</button>
+      <button onclick="pinTap(4)" class="pin-btn">4</button>
+      <button onclick="pinTap(5)" class="pin-btn">5</button>
+      <button onclick="pinTap(6)" class="pin-btn">6</button>
+      <button onclick="pinTap(7)" class="pin-btn">7</button>
+      <button onclick="pinTap(8)" class="pin-btn">8</button>
+      <button onclick="pinTap(9)" class="pin-btn">9</button>
+      <button onclick="pinClear()" class="text-sm text-slate-500 hover:text-slate-700">clear</button>
+      <button onclick="pinTap(0)" class="pin-btn">0</button>
+      <button onclick="enterHub()" class="text-sm text-brand font-semibold">skip →</button>
+    </div>
+  </div>
+</div>
+<style>
+  .pin-btn { aspect-ratio:1; font-size:1.6rem; font-weight:700; background:white; border-radius:1rem; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.06); transition: all .15s ease; }
+  .pin-btn:hover { transform: translateY(-2px); }
+  .pin-btn:active { transform: scale(.95); background:#FFF1E6; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 99px; background: #E2E8F0; transition: background .2s; }
+  .pin-dot.filled { background: #F37021; }
+</style>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: KID HUB (home)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-hub" class="screen hidden-screen bg-hub">
+  <div class="max-w-6xl mx-auto px-6 py-8 animate-slide-up">
+
+    <!-- Top bar -->
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-200 to-amber-300 flex items-center justify-center text-2xl">🦊</div>
+        <div>
+          <div class="text-sm text-slate-500">Hi,</div>
+          <div class="text-xl font-bold tracking-tight">Liam!</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="px-3 py-1.5 bg-white rounded-full text-xs font-semibold shadow-card flex items-center gap-2">
+          <span class="text-amber-500">⭐</span><span>248 stars</span>
+        </div>
+        <div class="px-3 py-1.5 bg-white rounded-full text-xs font-semibold shadow-card flex items-center gap-2">
+          <span class="text-red-500">🔥</span><span>9-day streak</span>
+        </div>
+        <div class="relative">
+          <button onclick="toggleUserMenu()" id="userMenuBtn" class="w-10 h-10 rounded-full bg-white shadow-card flex items-center justify-center text-xl hover:scale-105 transition">⚙️</button>
+          <div id="userMenu" class="hidden absolute right-0 top-12 bg-white rounded-2xl shadow-float w-56 overflow-hidden z-20 border border-slate-100">
+            <button onclick="goToParentHub()" class="w-full px-4 py-3 text-left text-sm hover:bg-slate-50 flex items-center gap-3 border-b border-slate-100">
+              <span class="text-xl">👪</span>
+              <div>
+                <div class="font-semibold">Open Parent Hub</div>
+                <div class="text-xs text-slate-500">Switch to parent's Client Space</div>
+              </div>
+            </button>
+            <button onclick="signOut()" class="w-full px-4 py-3 text-left text-sm hover:bg-slate-50 flex items-center gap-3 border-b border-slate-100">
+              <span class="text-xl">👋</span>
+              <div>
+                <div class="font-semibold">Switch user</div>
+                <div class="text-xs text-slate-500">Sign out to login screen</div>
+              </div>
+            </button>
+            <button onclick="resetDemo()" class="w-full px-4 py-3 text-left text-sm hover:bg-slate-50 flex items-center gap-3 text-slate-500">
+              <span class="text-xl">↻</span>
+              <div class="font-semibold">Reset demo</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Next lesson banner -->
+    <div id="nextLessonCard" class="mt-6 bg-gradient-to-r from-brand to-amber-500 text-white rounded-3xl p-6 shadow-tile flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl">📅</div>
+        <div>
+          <div class="text-xs uppercase tracking-wider opacity-80">Your next math lesson</div>
+          <div class="text-lg font-bold">Today with Anna · starts in <span id="lessonCountdown" class="font-mono">00:30</span></div>
+        </div>
+      </div>
+      <div class="text-right text-sm opacity-90">
+        <div>We'll let you know</div>
+        <div class="font-semibold">when it's time 👀</div>
+      </div>
+    </div>
+
+    <!-- 3 Feature Tiles -->
+    <div class="mt-8">
+      <h2 class="text-sm font-bold uppercase tracking-widest text-slate-500">What do you want to do?</h2>
+      <div class="mt-4 grid grid-cols-3 gap-5">
+
+        <!-- Readerly -->
+        <button onclick="openFeature('readerly')" class="tile bg-white rounded-3xl p-6 text-left shadow-tile relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-32 h-32 bg-sky-light rounded-full opacity-60"></div>
+          <div class="relative">
+            <div class="w-14 h-14 rounded-2xl bg-sky text-white flex items-center justify-center text-3xl shadow-md">📖</div>
+            <h3 class="mt-4 text-xl font-bold">Readerly</h3>
+            <p class="mt-1 text-sm text-slate-500">Read out loud — Brighty listens and helps you sound out the tricky words.</p>
+            <div class="mt-4 flex items-center justify-between text-xs">
+              <span class="text-sky font-semibold">Today: 2 stories read</span>
+              <span class="text-slate-400">→</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- AI Homework Help (Brighty) -->
+        <button onclick="openFeature('brighty')" class="tile bg-white rounded-3xl p-6 text-left shadow-tile relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-32 h-32 bg-grape-light rounded-full opacity-60"></div>
+          <div class="relative">
+            <div class="w-14 h-14 rounded-2xl bg-grape text-white flex items-center justify-center text-3xl shadow-md">💬</div>
+            <h3 class="mt-4 text-xl font-bold">Ask Brighty</h3>
+            <p class="mt-1 text-sm text-slate-500">Stuck on homework? Brighty teaches you step-by-step. Never just gives the answer.</p>
+            <div class="mt-4 flex items-center justify-between text-xs">
+              <span class="text-grape font-semibold">3 chats this week</span>
+              <span class="text-slate-400">→</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Self-Practice -->
+        <button onclick="openFeature('practice')" class="tile bg-white rounded-3xl p-6 text-left shadow-tile relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-32 h-32 bg-mint-light rounded-full opacity-60"></div>
+          <div class="relative">
+            <div class="w-14 h-14 rounded-2xl bg-mint text-white flex items-center justify-center text-3xl shadow-md">🎮</div>
+            <h3 class="mt-4 text-xl font-bold">Self-Practice</h3>
+            <p class="mt-1 text-sm text-slate-500">Quick games and quizzes. Earn stars and level up your skills.</p>
+            <div class="mt-4 flex items-center justify-between text-xs">
+              <span class="text-mint font-semibold">Level 7 · 78%</span>
+              <span class="text-slate-400">→</span>
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Daily goals strip -->
+    <div class="mt-8 bg-white rounded-3xl p-5 shadow-card flex items-center justify-between">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-slate-500 font-bold">Today's goals</div>
+        <div class="mt-1 text-lg font-bold"><span class="text-brand">3</span> of 5 done · keep going! 💪</div>
+      </div>
+      <div class="flex items-center gap-2 text-2xl">
+        <span>⭐</span><span>⭐</span><span>⭐</span><span class="opacity-25">⭐</span><span class="opacity-25">⭐</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: PARENT HUB (Client Space — for context switch)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-parent" class="screen hidden-screen bg-slate-50">
+  <div class="max-w-6xl mx-auto px-6 py-8 animate-slide-up">
+
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white font-bold">B</div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-500">Parent · Client Space</div>
+          <div class="font-bold text-lg">Welcome, Sarah</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="enterHub()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-full text-sm font-semibold shadow-card hover:bg-slate-50">← Back to Liam's view</button>
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-300 to-pink-300 flex items-center justify-center font-bold text-white">S</div>
+      </div>
+    </header>
+
+    <nav class="mt-6 flex items-center gap-1 bg-white rounded-2xl p-1.5 shadow-card w-fit text-sm">
+      <a class="px-4 py-2 rounded-xl bg-ink text-white font-semibold">Homescreen</a>
+      <a class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-50">Lessons</a>
+      <a class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-50">AI Summaries</a>
+      <a class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-50">Assessments</a>
+      <a class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-50">Billing</a>
+    </nav>
+
+    <div class="mt-6 grid grid-cols-12 gap-5">
+      <!-- Liam card -->
+      <div class="col-span-7 bg-white rounded-3xl p-6 shadow-card">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-200 to-amber-300 flex items-center justify-center text-2xl">🦊</div>
+            <div>
+              <div class="font-bold text-lg">Liam · 3rd grade</div>
+              <div class="text-sm text-slate-500">Math · 32 lessons · Anna (tutor)</div>
+            </div>
+          </div>
+          <button class="px-4 py-2 bg-brand text-white rounded-xl text-sm font-semibold">Open child's view →</button>
+        </div>
+
+        <div class="mt-6 grid grid-cols-3 gap-3">
+          <div class="bg-slate-50 rounded-xl p-4">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">Mastery</div>
+            <div class="mt-1 text-2xl font-bold">65% <span class="text-sm text-emerald-600 font-semibold">+8</span></div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">Lessons attended</div>
+            <div class="mt-1 text-2xl font-bold">32 / 32</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4">
+            <div class="text-xs text-slate-500 uppercase tracking-wide">AI features used</div>
+            <div class="mt-1 text-2xl font-bold">14 <span class="text-xs text-slate-500">this week</span></div>
+          </div>
+        </div>
+
+        <div class="mt-6 border-t border-slate-100 pt-4">
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2">AI Session Summary · latest lesson</div>
+          <p class="text-sm text-slate-700">Liam worked on rounding to the nearest hundred. He confidently handled 2-digit rounding but struggled with 3-digit numbers near the midpoint (348). Tutor recommended 10 min daily on visual number lines.</p>
+          <button class="mt-3 text-sm text-brand font-semibold">Read full summary →</button>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="col-span-5 space-y-5">
+        <div class="bg-white rounded-3xl p-5 shadow-card">
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-bold">Next lesson</div>
+          <div class="mt-2 flex items-center justify-between">
+            <div>
+              <div class="font-bold">Today · 4:30pm</div>
+              <div class="text-sm text-slate-500">Math · 50 min · with Anna</div>
+            </div>
+            <button class="px-4 py-2 border border-slate-200 rounded-xl text-sm">Reschedule</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 shadow-card">
+          <div class="text-xs uppercase tracking-wider text-slate-500 font-bold">Rebill decision</div>
+          <div class="mt-2 text-sm">Renews in <b>9 days</b> · 16 lessons remaining</div>
+          <div class="mt-3 flex gap-2">
+            <button class="flex-1 px-3 py-2 bg-brand text-white rounded-xl text-sm font-semibold">Continue</button>
+            <button class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-sm">Manage</button>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-3xl p-5">
+          <div class="text-xs uppercase tracking-wider text-amber-700 font-bold">Milestone</div>
+          <div class="mt-1 font-bold text-amber-900">9-day streak! 🔥</div>
+          <p class="mt-1 text-sm text-amber-800">Liam has logged in every day this week — encourage him to keep going.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: READERLY (kid-facing mock)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-readerly" class="screen hidden-screen bg-sky-light">
+  <div class="max-w-4xl mx-auto px-6 py-6 animate-fade-in">
+    <header class="flex items-center justify-between">
+      <button onclick="enterHub()" class="px-3 py-1.5 bg-white rounded-full text-sm font-semibold shadow-card">← Back</button>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-sky font-bold">📖 Readerly</span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-500">Story 3 of 7</span>
+      </div>
+      <div class="w-16"></div>
+    </header>
+
+    <div class="mt-6 bg-white rounded-3xl p-8 shadow-tile">
+      <div class="text-xs uppercase tracking-widest text-sky font-bold">Today's story</div>
+      <h2 class="mt-1 text-2xl font-bold">The Fox and the Star</h2>
+
+      <div class="mt-6 text-2xl leading-relaxed text-slate-800" id="readerlyText">
+        <span class="rd-word">Once</span>
+        <span class="rd-word">there</span>
+        <span class="rd-word">was</span>
+        <span class="rd-word">a</span>
+        <span class="rd-word">little</span>
+        <span class="rd-word">fox</span>
+        <span class="rd-word">who</span>
+        <span class="rd-word">lived</span>
+        <span class="rd-word">in</span>
+        <span class="rd-word">the</span>
+        <span class="rd-word">forest.</span>
+        <span class="rd-word">Every</span>
+        <span class="rd-word">night,</span>
+        <span class="rd-word">he</span>
+        <span class="rd-word">looked</span>
+        <span class="rd-word">up</span>
+        <span class="rd-word">at</span>
+        <span class="rd-word">the</span>
+        <span class="rd-word">brightest</span>
+        <span class="rd-word">star.</span>
+      </div>
+
+      <div class="mt-8 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleReaderly()" id="readerlyBtn" class="px-5 py-3 bg-sky text-white rounded-full font-bold shadow-card flex items-center gap-2">
+            <span>🎤</span> Tap to read
+          </button>
+          <div id="readerlyMeter" class="hidden items-center gap-1">
+            <span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span><span class="voice-bar"></span>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500">Accuracy</div>
+          <div class="text-2xl font-bold text-sky" id="readerlyScore">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  .rd-word { padding: 2px 4px; border-radius: 6px; transition: all .25s ease; }
+  .rd-word.reading { background: #FFC857; color: #92400E; }
+  .rd-word.read { background: #E7FBEF; color: #166534; }
+  .rd-word.tricky { background: #FEE2E2; color: #991B1B; text-decoration: underline; text-decoration-color: #EF4444; }
+</style>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: BRIGHTY (AI Homework Help mock)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-brighty" class="screen hidden-screen bg-grape-light">
+  <div class="max-w-3xl mx-auto px-6 py-6 animate-fade-in flex flex-col" style="height:100vh;">
+    <header class="flex items-center justify-between shrink-0">
+      <button onclick="enterHub()" class="px-3 py-1.5 bg-white rounded-full text-sm font-semibold shadow-card">← Back</button>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-grape font-bold">💬 Brighty</span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-500">Math help</span>
+      </div>
+      <div class="w-16"></div>
+    </header>
+
+    <div class="mt-4 flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-card shrink-0">
+      <div class="w-10 h-10 rounded-full bg-grape text-white flex items-center justify-center text-xl">🤖</div>
+      <div>
+        <div class="font-bold">Brighty</div>
+        <div class="text-xs text-mint flex items-center gap-1"><span class="w-1.5 h-1.5 bg-mint rounded-full"></span> online · ready to help</div>
+      </div>
+    </div>
+
+    <div id="brightyChat" class="mt-4 flex-1 overflow-y-auto scroll-clean space-y-3 pr-2">
+      <!-- chat seeded by JS -->
+    </div>
+
+    <div class="mt-4 bg-white rounded-2xl shadow-card p-3 flex items-center gap-2 shrink-0">
+      <button class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">📷</button>
+      <input id="brightyInput" placeholder="Type or paste a problem..." class="flex-1 px-2 py-2 text-sm focus:outline-none" onkeydown="if(event.key==='Enter') sendBrighty();" />
+      <button onclick="sendBrighty()" class="px-4 py-2 bg-grape text-white rounded-full font-semibold text-sm">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: SELF-PRACTICE (game)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-practice" class="screen hidden-screen bg-mint-light">
+  <div class="max-w-3xl mx-auto px-6 py-6 animate-fade-in">
+    <header class="flex items-center justify-between">
+      <button onclick="enterHub()" class="px-3 py-1.5 bg-white rounded-full text-sm font-semibold shadow-card">← Back</button>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-mint font-bold">🎮 Self-Practice</span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-500">Level 7 · Rounding</span>
+      </div>
+      <div class="text-sm font-bold text-amber-600">⭐ 248</div>
+    </header>
+
+    <div class="mt-6 bg-white rounded-3xl p-8 shadow-tile">
+      <div class="text-xs uppercase tracking-widest text-mint font-bold">Question 3 of 10</div>
+      <h2 class="mt-2 text-3xl font-bold">Round <span class="text-mint">472</span> to the nearest hundred.</h2>
+      <p class="mt-2 text-sm text-slate-500">Tap your answer 👇</p>
+
+      <div class="mt-6 grid grid-cols-2 gap-3" id="practiceOpts">
+        <button onclick="practicePick(this, false)" class="ans-opt px-5 py-5 border-2 border-slate-200 rounded-2xl text-2xl font-bold">400</button>
+        <button onclick="practicePick(this, false)" class="ans-opt px-5 py-5 border-2 border-slate-200 rounded-2xl text-2xl font-bold">470</button>
+        <button onclick="practicePick(this, true)"  class="ans-opt px-5 py-5 border-2 border-slate-200 rounded-2xl text-2xl font-bold">500</button>
+        <button onclick="practicePick(this, false)" class="ans-opt px-5 py-5 border-2 border-slate-200 rounded-2xl text-2xl font-bold">472</button>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between">
+        <div class="flex items-center gap-1">
+          <span class="text-2xl">⭐</span>
+          <span class="font-bold text-amber-600" id="practiceStars">0</span>
+          <span class="text-sm text-slate-500 ml-2">stars this round</span>
+        </div>
+        <div class="text-sm text-slate-500">Progress: <span class="font-bold text-ink">3/10</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     T-5 TOAST (top, non-blocking)
+─────────────────────────────────────────────────────────── -->
+<div id="lessonToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-30 animate-slide-up">
+  <div class="bg-white rounded-2xl shadow-float px-5 py-3 flex items-center gap-3 border-l-4 border-brand">
+    <div class="text-2xl">⏰</div>
+    <div>
+      <div class="font-bold text-sm">Math lesson with Anna in <span id="toastMin">5</span> min</div>
+      <div class="text-xs text-slate-500">Finish what you're doing — we'll let you know.</div>
+    </div>
+    <button onclick="hideToast()" class="ml-3 text-slate-400 hover:text-slate-600">✕</button>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     T-0 BLOCKING MODAL
+─────────────────────────────────────────────────────────── -->
+<div id="lessonModal" class="hidden fixed inset-0 z-40 flex items-center justify-center">
+  <div class="absolute inset-0 bg-ink/60 backdrop-blur-sm animate-fade-in"></div>
+  <div id="lessonModalCard" class="relative bg-white rounded-3xl p-8 shadow-float animate-bounce-in max-w-md w-full mx-6">
+    <div class="text-center">
+      <div class="w-24 h-24 mx-auto rounded-full tutor-cam shadow-card launch-pulse animate-pulse-ring"></div>
+      <h2 class="mt-5 text-2xl font-bold">Time for your lesson!</h2>
+      <p class="mt-2 text-slate-500">Anna is waiting for you in the lesson room.</p>
+
+      <div class="mt-6 inline-flex items-center gap-2 px-3 py-1.5 bg-amber-50 text-amber-800 rounded-full text-xs font-semibold">
+        ⏱ Started <span id="lessonStartedAgo">just now</span>
+      </div>
+
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button onclick="snoozeLesson()" id="snoozeBtn" class="px-4 py-3 border border-slate-200 rounded-2xl font-semibold text-slate-700 hover:bg-slate-50">
+          Snooze 2 min<br><span class="text-[10px] font-normal text-slate-400">(<span id="snoozeLeft">2</span> left)</span>
+        </button>
+        <button onclick="joinLesson()" class="px-4 py-3 bg-brand text-white rounded-2xl font-bold shadow-card hover:bg-brand-dark">
+          Join lesson →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     SCREEN: LESSON ROOM (student-side)
+─────────────────────────────────────────────────────────── -->
+<div id="screen-lesson" class="screen hidden-screen room-bg text-white">
+  <div class="max-w-7xl mx-auto px-6 py-5 flex flex-col" style="min-height:100vh;">
+
+    <!-- Lesson header -->
+    <header class="flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand flex items-center justify-center text-white font-bold">B</div>
+        <div>
+          <div class="text-xs uppercase tracking-wider text-slate-400">Math lesson</div>
+          <div class="font-bold">Liam · with Anna</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-xs flex items-center gap-2 text-emerald-300">
+          <span class="ws-dot inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+          Live · WebSocket connected
+        </div>
+        <button onclick="exitLesson()" class="px-4 py-1.5 bg-red-500/90 hover:bg-red-600 rounded-lg text-sm font-semibold">Leave</button>
+      </div>
+    </header>
+
+    <div class="mt-5 grid grid-cols-12 gap-5 flex-1">
+      <!-- Tutor video + self-cam (left 30%) -->
+      <div class="col-span-3 space-y-3">
+        <div class="aspect-video rounded-2xl tutor-cam shadow-tile relative overflow-hidden">
+          <div class="absolute bottom-3 left-3 bg-black/40 backdrop-blur text-white text-xs px-2 py-1 rounded font-semibold">Anna (tutor)</div>
+          <div class="absolute top-3 right-3 flex gap-1">
+            <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+            <span class="text-[10px] font-bold">REC</span>
+          </div>
+        </div>
+        <div class="aspect-video rounded-2xl bg-gradient-to-br from-orange-300 to-amber-400 shadow-card relative overflow-hidden flex items-center justify-center text-5xl">
+          🦊
+          <div class="absolute bottom-2 left-2 bg-black/40 backdrop-blur text-white text-xs px-2 py-1 rounded font-semibold">You</div>
+        </div>
+
+        <!-- Quick controls -->
+        <div class="bg-slate-800/60 rounded-2xl p-3 flex justify-around">
+          <button class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center">🎤</button>
+          <button class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center">📷</button>
+          <button class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center">✋</button>
+          <button class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center">😊</button>
+        </div>
+      </div>
+
+      <!-- Activity Canvas (right 70%) -->
+      <div class="col-span-9 bg-white text-ink rounded-3xl shadow-tile p-8 relative overflow-hidden" id="activityCanvas">
+
+        <!-- Default waiting state -->
+        <div id="canvasWaiting" class="absolute inset-0 flex flex-col items-center justify-center text-center p-10">
+          <div class="text-6xl mb-4 animate-wiggle inline-block">📝</div>
+          <h3 class="text-2xl font-bold">Waiting for Anna to start the activity…</h3>
+          <p class="mt-2 text-slate-500">Sit tight! Your tutor is choosing what you'll work on.</p>
+          <div class="mt-6 flex items-center gap-2 text-xs text-slate-400">
+            <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+            Listening for activity over WebSocket…
+          </div>
+        </div>
+
+        <!-- Assessment intro -->
+        <div id="canvasIntro" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-10 animate-bounce-in">
+          <div class="text-6xl mb-4">🎯</div>
+          <h3 class="text-2xl font-bold">New activity from Anna</h3>
+          <p class="mt-2 text-lg text-slate-600" id="canvasIntroName">Number Sense · 3rd grade</p>
+          <p class="mt-4 text-sm text-slate-400">5 questions · 2 minutes · You've got this!</p>
+        </div>
+
+        <!-- Assessment question -->
+        <div id="canvasQ" class="hidden h-full flex flex-col">
+          <div class="flex items-center justify-between text-sm">
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">Question</span>
+              <span id="qNum" class="font-mono font-bold text-brand">1 / 5</span>
+            </div>
+            <div class="text-xs text-slate-400">Anna can see your screen</div>
+          </div>
+          <div class="mt-4 flex-1 flex flex-col">
+            <h2 id="qPrompt" class="text-3xl font-bold tracking-tight"></h2>
+            <div id="qOpts" class="mt-8 grid grid-cols-2 gap-4 max-w-2xl"></div>
+            <div class="mt-auto flex items-center justify-between">
+              <div id="qStatus" class="text-sm text-slate-500"></div>
+              <button id="qSubmitBtn" onclick="submitAnswer()" disabled class="px-6 py-3 bg-brand text-white rounded-2xl font-bold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-brand-dark">Submit answer →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Assessment done -->
+        <div id="canvasDone" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-10 animate-bounce-in">
+          <div class="text-6xl mb-4">🎉</div>
+          <h3 class="text-3xl font-bold">All done!</h3>
+          <p class="mt-2 text-lg text-slate-600">You answered <span id="doneCorrect" class="font-bold text-mint">4 of 5</span> correctly.</p>
+          <p class="mt-3 text-sm text-slate-500">Anna will go through them with you now.</p>
+          <div class="mt-6 text-3xl animate-pop">⭐⭐⭐⭐</div>
+        </div>
+
+        <!-- Hint banner -->
+        <div id="canvasHint" class="hidden absolute top-6 left-6 right-6 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 shadow-card flex items-start gap-3">
+          <div class="text-2xl">💡</div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider">Anna's hint</div>
+            <div id="canvasHintText" class="text-sm">Look at the tens digit — does it round up or down?</div>
+          </div>
+          <button onclick="document.getElementById('canvasHint').classList.add('hidden')" class="ml-auto text-amber-700">✕</button>
+        </div>
+
+        <!-- Paused overlay -->
+        <div id="canvasPaused" class="hidden absolute inset-0 bg-amber-50/95 backdrop-blur flex items-center justify-center">
+          <div class="text-center">
+            <div class="text-6xl mb-3">⏸</div>
+            <p class="text-xl font-bold text-amber-900">Anna paused the activity</p>
+            <p class="text-sm text-amber-700 mt-1">You'll continue in a moment.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────
+     TUTOR REMOTE PANEL (?role=tutor) + DEMO CONTROL BAR
+─────────────────────────────────────────────────────────── -->
+
+<!-- Floating Demo Control Bar (always visible to presenter) -->
+<div id="demoBar" class="fixed bottom-4 right-4 z-50">
+  <button id="demoBarToggle" onclick="toggleDemoBar()" class="bg-ink text-white rounded-full w-12 h-12 shadow-float flex items-center justify-center text-xl hover:scale-105 transition" title="Demo controls">🎬</button>
+
+  <div id="demoBarPanel" class="hidden mt-2 bg-ink text-white rounded-2xl shadow-float w-72 overflow-hidden border border-slate-700">
+    <div class="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
+      <div class="text-xs uppercase tracking-wider text-slate-400 font-bold">Demo controls</div>
+      <span class="text-[10px] text-slate-500" id="demoMode">single-tab</span>
+    </div>
+    <div class="p-3 space-y-3">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-1.5">Lesson interrupt</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="triggerToast()" class="demo-btn">T-5 toast</button>
+          <button onclick="triggerModal()" class="demo-btn">T-0 modal</button>
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-1.5">Tutor: in-lesson actions</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="tutorBroadcast()" class="demo-btn">Launch assessment</button>
+          <button onclick="tutorHint()" class="demo-btn">Send hint</button>
+          <button onclick="tutorPause()" class="demo-btn">Pause / Resume</button>
+          <button onclick="tutorEnd()" class="demo-btn">End assessment</button>
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-1.5">Open tutor in 2nd tab</div>
+        <button onclick="openTutorTab()" class="demo-btn w-full">👯 Open tutor view</button>
+      </div>
+      <div class="text-[10px] text-slate-500 pt-2 border-t border-slate-700">
+        Tip: press <kbd class="px-1 py-0.5 bg-slate-700 rounded">L</kbd> to trigger lesson modal
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  .demo-btn { padding: 6px 8px; background: #1E293B; border: 1px solid #334155; border-radius: 6px; font-size: 11px; font-weight: 500; transition: background .15s; }
+  .demo-btn:hover { background: #334155; }
+</style>
+
+<!-- Tutor Remote (own window ?role=tutor) -->
+<div id="tutorRemote" class="hidden-screen fixed inset-0 z-30 bg-slate-900 text-white p-6 overflow-y-auto">
+  <header class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white font-bold">B</div>
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-400">Tutor remote</div>
+        <div class="font-bold">Anna · controlling Liam's screen</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span class="w-2 h-2 bg-emerald-400 rounded-full ws-dot"></span>
+      <span class="text-emerald-300">Connected via BroadcastChannel</span>
+    </div>
+  </header>
+
+  <div class="mt-6 grid grid-cols-2 gap-6">
+    <!-- Live mirror of kid -->
+    <div>
+      <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Student's view · mirror</div>
+      <div id="tutorMirror" class="bg-white text-ink rounded-2xl shadow-tile p-6 min-h-[400px] text-sm">
+        <div class="text-slate-400">Waiting for student events…</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="space-y-4">
+      <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+        <div class="text-xs uppercase tracking-wider text-slate-400 mb-3 font-bold">Lesson interrupt</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="triggerToast()" class="px-3 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-semibold">⏰ Trigger T-5 toast</button>
+          <button onclick="triggerModal()" class="px-3 py-3 bg-brand hover:bg-brand-dark rounded-lg text-sm font-semibold">🔔 Trigger T-0 modal</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+        <div class="text-xs uppercase tracking-wider text-slate-400 mb-3 font-bold">In-lesson actions</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="tutorBroadcast()" class="px-3 py-3 bg-brand hover:bg-brand-dark rounded-lg text-sm font-semibold col-span-2">🎯 Launch baseline assessment</button>
+          <button onclick="tutorHint()" class="px-3 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-semibold">💡 Hint</button>
+          <button onclick="tutorPause()" class="px-3 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-semibold">⏸ Pause</button>
+          <button onclick="tutorEnd()" class="px-3 py-3 bg-red-500/90 hover:bg-red-600 rounded-lg text-sm font-semibold col-span-2">End assessment</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700">
+        <div class="text-xs uppercase tracking-wider text-slate-400 mb-3 font-bold">WS event log</div>
+        <div id="tutorLog" class="font-mono text-[11px] text-slate-300 space-y-1 max-h-48 overflow-y-auto scroll-clean"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════════════════════════════════════════════
+     APP LOGIC
+═══════════════════════════════════════════════════════════ -->
+<script>
+// ──────────────── STATE ────────────────
+const ROLE = new URLSearchParams(location.search).get('role') || 'student';
+const BC = new BroadcastChannel('brighterly-demo');
+
+const QUESTIONS = [
+  { prompt: 'Which number is the greatest?',                       opts: ['427','472','742','724'],         correct: 2 },
+  { prompt: 'What is the place value of the 5 in 3,547?',          opts: ['Tens','Hundreds','Thousands','Ones'], correct: 1 },
+  { prompt: 'Which number is between 600 and 700?',                opts: ['599','612','701','754'],         correct: 1 },
+  { prompt: 'Round 348 to the nearest hundred.',                   opts: ['300','340','350','400'],         correct: 3 },
+  { prompt: 'Which is an even number?',                            opts: ['27','53','84','91'],             correct: 2 },
+];
+
+const state = {
+  currentScreen: 'login',
+  prevScreen: null,           // remember what kid was doing before lesson modal interrupted
+  pin: '',
+  snoozesLeft: 2,
+  qIdx: 0,
+  qPicked: null,
+  correctCount: 0,
+  inAssessment: false,
+  paused: false,
+  lessonCountdown: 30, // seconds until T-0
+  toastShown: false,
+};
+
+// ──────────────── SCREEN NAV ────────────────
+const SCREENS = ['login','pin','hub','parent','readerly','brighty','practice','lesson'];
+function go(name) {
+  SCREENS.forEach(s => document.getElementById('screen-' + s).classList.add('hidden-screen'));
+  document.getElementById('screen-' + name).classList.remove('hidden-screen');
+  state.currentScreen = name;
+  window.scrollTo(0, 0);
+}
+
+// ──────────────── LOGIN / PIN ────────────────
+function loginAs(kidId) { go('pin'); renderPinDots(); }
+function pinTap(n) {
+  if (state.pin.length >= 4) return;
+  state.pin += n;
+  renderPinDots();
+  if (state.pin.length === 4) setTimeout(enterHub, 400);
+}
+function pinClear() { state.pin = ''; renderPinDots(); }
+function renderPinDots() {
+  const el = document.getElementById('pinDots');
+  el.innerHTML = [0,1,2,3].map(i => `<span class="pin-dot ${i < state.pin.length ? 'filled' : ''}"></span>`).join('');
+}
+function enterHub() {
+  state.pin = '';
+  go('hub');
+  startLessonCountdown();
+}
+
+// ──────────────── HUB / FEATURES ────────────────
+function openFeature(f) {
+  state.prevScreen = f;
+  go(f);
+  if (f === 'brighty') seedBrightyChat();
+}
+
+// ──────────────── READERLY MOCK ────────────────
+let readerlyPlaying = false;
+let readerlyTimer = null;
+function toggleReaderly() {
+  readerlyPlaying = !readerlyPlaying;
+  document.getElementById('readerlyMeter').classList.toggle('hidden', !readerlyPlaying);
+  document.getElementById('readerlyMeter').classList.toggle('inline-flex', readerlyPlaying);
+  document.getElementById('readerlyBtn').innerHTML = readerlyPlaying ? '<span>⏸</span> Pause' : '<span>🎤</span> Tap to read';
+
+  if (readerlyPlaying) {
+    const words = document.querySelectorAll('.rd-word');
+    let i = 0;
+    readerlyTimer = setInterval(() => {
+      if (i >= words.length) {
+        clearInterval(readerlyTimer);
+        readerlyPlaying = false;
+        document.getElementById('readerlyMeter').classList.add('hidden');
+        document.getElementById('readerlyBtn').innerHTML = '<span>🎤</span> Tap again';
+        document.getElementById('readerlyScore').textContent = '94%';
+        return;
+      }
+      words.forEach(w => w.classList.remove('reading'));
+      if (i > 0) words[i-1].classList.add('read');
+      if ([5, 11, 18].includes(i)) words[i].classList.add('tricky'); // a few "tricky" words
+      words[i].classList.add('reading');
+      i++;
+    }, 380);
+  } else if (readerlyTimer) {
+    clearInterval(readerlyTimer);
+  }
+}
+
+// ──────────────── BRIGHTY (HW Help) MOCK ────────────────
+const BRIGHTY_SEED = [
+  { who: 'brighty', text: "Hi Liam! 👋 What can I help with today?" },
+  { who: 'liam',    text: "I don't get rounding to the nearest hundred 😩" },
+  { who: 'brighty', text: "No worries — let's figure it out together. Can you share a question you're stuck on?" },
+  { who: 'liam',    text: "📷 [photo of homework]" },
+  { who: 'problem', text: "Round 348 to the nearest hundred." },
+  { who: 'brighty', text: "Got it. Let's break it down step by step — I'll never just give you the answer 🤝" },
+  { who: 'steps',   text: [
+      { num: 1, label: "Find the hundreds digit", value: "3 (in 348)" },
+      { num: 2, label: "Look at the digit to its right (tens)", value: "4 (in 348)" },
+      { num: 3, label: "Rule: if it's 5 or more → round up. Less than 5 → round down", value: "→ since 4 is less than 5, round DOWN" },
+  ]},
+  { who: 'brighty', text: "So 348 rounds down to **300**. Try this one yourself: round **472** to the nearest hundred. What's the tens digit?" },
+];
+function seedBrightyChat() {
+  document.getElementById('brightyChat').innerHTML = BRIGHTY_SEED.map(renderChatBubble).join('');
+}
+function renderChatBubble(m) {
+  if (m.who === 'brighty') {
+    return `<div class="flex items-start gap-2 animate-fade-in">
+      <div class="w-8 h-8 rounded-full bg-grape text-white flex items-center justify-center text-sm shrink-0">🤖</div>
+      <div class="max-w-[80%] bg-white rounded-2xl rounded-tl-sm px-4 py-2.5 shadow-card text-sm">${m.text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')}</div>
+    </div>`;
+  }
+  if (m.who === 'problem') {
+    return `<div class="flex items-start gap-2 justify-end animate-fade-in">
+      <div class="max-w-[80%] bg-white border-2 border-dashed border-slate-300 rounded-2xl px-5 py-4 shadow-card">
+        <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Homework question (photo)</div>
+        <div class="mt-1.5 text-2xl font-bold text-ink">${m.text}</div>
+      </div>
+      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-300 to-amber-400 flex items-center justify-center text-lg shrink-0">🦊</div>
+    </div>`;
+  }
+  if (m.who === 'steps') {
+    const steps = m.text.map(s => `
+      <div class="flex items-start gap-3 py-2">
+        <div class="w-7 h-7 rounded-full bg-grape text-white flex items-center justify-center text-xs font-bold shrink-0">${s.num}</div>
+        <div class="text-sm">
+          <div class="font-semibold text-ink">${s.label}</div>
+          <div class="mt-0.5 text-slate-600">${s.value}</div>
+        </div>
+      </div>
+    `).join('');
+    return `<div class="flex items-start gap-2 animate-fade-in">
+      <div class="w-8 h-8 rounded-full bg-grape text-white flex items-center justify-center text-sm shrink-0">🤖</div>
+      <div class="max-w-[85%] bg-grape-light border border-grape/20 rounded-2xl rounded-tl-sm px-4 py-3 shadow-card">
+        <div class="text-[10px] uppercase tracking-widest text-grape font-bold mb-1">Step-by-step</div>
+        ${steps}
+      </div>
+    </div>`;
+  }
+  return `<div class="flex items-start gap-2 justify-end animate-fade-in">
+    <div class="max-w-[80%] bg-grape text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-card text-sm">${m.text}</div>
+    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-300 to-amber-400 flex items-center justify-center text-lg shrink-0">🦊</div>
+  </div>`;
+}
+function sendBrighty() {
+  const input = document.getElementById('brightyInput');
+  if (!input.value.trim()) return;
+  const chat = document.getElementById('brightyChat');
+  chat.insertAdjacentHTML('beforeend', renderChatBubble({ who: 'liam', text: input.value }));
+  const userMsg = input.value;
+  input.value = '';
+  chat.scrollTop = chat.scrollHeight;
+  // Brighty thinking + scripted reply
+  setTimeout(() => {
+    chat.insertAdjacentHTML('beforeend', `<div id="thinking" class="flex items-start gap-2 animate-fade-in">
+      <div class="w-8 h-8 rounded-full bg-grape text-white flex items-center justify-center text-sm">🤖</div>
+      <div class="bg-white rounded-2xl px-4 py-3 shadow-card flex gap-1">
+        <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-pulse"></span>
+        <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-pulse" style="animation-delay:.15s"></span>
+        <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-pulse" style="animation-delay:.3s"></span>
+      </div>
+    </div>`);
+    chat.scrollTop = chat.scrollHeight;
+    setTimeout(() => {
+      document.getElementById('thinking')?.remove();
+      const reply = "Nice work! 🎯 Now the rule: if the tens digit is 5 or more, round **up**. If it's less than 5, round **down**. Try 348 again — what does the tens digit tell you?";
+      chat.insertAdjacentHTML('beforeend', renderChatBubble({ who: 'brighty', text: reply }));
+      chat.scrollTop = chat.scrollHeight;
+    }, 1100);
+  }, 400);
+}
+
+// ──────────────── SELF-PRACTICE ────────────────
+let practiceStars = 0;
+function practicePick(btn, isCorrect) {
+  document.querySelectorAll('#practiceOpts .ans-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  setTimeout(() => {
+    if (isCorrect) {
+      btn.classList.add('correct');
+      practiceStars += 5;
+      document.getElementById('practiceStars').textContent = practiceStars;
+      confetti();
+    } else {
+      btn.classList.add('wrong');
+      btn.classList.add('animate-shake');
+    }
+  }, 300);
+}
+
+function confetti() {
+  const colors = ['#F37021','#FFC857','#3DA9FC','#22C55E','#8B5CF6'];
+  for (let i = 0; i < 20; i++) {
+    const c = document.createElement('div');
+    c.style.cssText = `position:fixed;left:50%;top:40%;width:8px;height:8px;background:${colors[i%colors.length]};border-radius:50%;pointer-events:none;z-index:80;`;
+    document.body.appendChild(c);
+    const dx = (Math.random()-0.5) * 600;
+    const dy = (Math.random()-0.3) * 400;
+    c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx}px,${dy}px)`,opacity:0}],{duration:1200,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish = () => c.remove();
+  }
+}
+
+// ──────────────── LESSON COUNTDOWN ────────────────
+let countdownTimer = null;
+function startLessonCountdown() {
+  state.lessonCountdown = 45;
+  state.toastShown = false;
+  if (countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => {
+    if (state.currentScreen === 'lesson') { clearInterval(countdownTimer); return; }
+    state.lessonCountdown--;
+    const m = Math.floor(state.lessonCountdown / 60), s = state.lessonCountdown % 60;
+    const el = document.getElementById('lessonCountdown');
+    if (el) el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+    // Auto-trigger toast at 30s, modal at 0
+    if (state.lessonCountdown === 30 && !state.toastShown) { triggerToast(); }
+    if (state.lessonCountdown <= 0) { clearInterval(countdownTimer); triggerModal(); }
+  }, 1000);
+}
+
+function triggerToast() {
+  state.toastShown = true;
+  const t = document.getElementById('lessonToast');
+  t.classList.remove('hidden');
+  document.getElementById('toastMin').textContent = '1';
+  setTimeout(hideToast, 6000);
+  bcSend({ type: 'toast' });
+}
+function hideToast() { document.getElementById('lessonToast').classList.add('hidden'); }
+
+function triggerModal() {
+  hideToast();
+  document.getElementById('lessonModal').classList.remove('hidden');
+  bcSend({ type: 'modal' });
+}
+function closeModal() { document.getElementById('lessonModal').classList.add('hidden'); }
+
+function snoozeLesson() {
+  if (state.snoozesLeft <= 0) return;
+  state.snoozesLeft--;
+  document.getElementById('snoozeLeft').textContent = state.snoozesLeft;
+  if (state.snoozesLeft === 0) {
+    document.getElementById('snoozeBtn').disabled = true;
+    document.getElementById('snoozeBtn').classList.add('opacity-30','cursor-not-allowed');
+  }
+  closeModal();
+  // Re-fire modal after 4 seconds for demo speed
+  setTimeout(() => triggerModal(), 4000);
+}
+
+function joinLesson() {
+  closeModal();
+  go('lesson');
+  resetLessonRoom();
+  bcSend({ type: 'joined' });
+}
+
+function exitLesson() { go('hub'); startLessonCountdown(); }
+
+// ──────────────── LESSON ROOM / ASSESSMENT ────────────────
+function resetLessonRoom() {
+  state.inAssessment = false;
+  state.qIdx = 0;
+  state.correctCount = 0;
+  document.getElementById('canvasWaiting').classList.remove('hidden');
+  document.getElementById('canvasIntro').classList.add('hidden');
+  document.getElementById('canvasQ').classList.add('hidden');
+  document.getElementById('canvasDone').classList.add('hidden');
+  document.getElementById('canvasHint').classList.add('hidden');
+  document.getElementById('canvasPaused').classList.add('hidden');
+}
+
+function tutorBroadcast() {
+  // Tutor presses "Launch assessment"
+  if (state.currentScreen !== 'lesson') {
+    flash('Open the lesson room first');
+    return;
+  }
+  document.getElementById('canvasWaiting').classList.add('hidden');
+  document.getElementById('canvasIntro').classList.remove('hidden');
+  document.getElementById('canvasIntro').classList.add('flex');
+  bcSend({ type: 'assessment.start' });
+  bcLog('activity.start · Number Sense · grade 3');
+  setTimeout(() => {
+    document.getElementById('canvasIntro').classList.add('hidden');
+    document.getElementById('canvasIntro').classList.remove('flex');
+    state.inAssessment = true;
+    state.qIdx = 0;
+    state.correctCount = 0;
+    showQ();
+  }, 2200);
+}
+
+function showQ() {
+  document.getElementById('canvasQ').classList.remove('hidden');
+  document.getElementById('canvasQ').classList.add('flex');
+  const q = QUESTIONS[state.qIdx];
+  document.getElementById('qNum').textContent = `${state.qIdx + 1} / ${QUESTIONS.length}`;
+  document.getElementById('qPrompt').textContent = q.prompt;
+  document.getElementById('qOpts').innerHTML = q.opts.map((o, i) => `
+    <button onclick="pickAnswer(${i}, this)" class="ans-opt px-5 py-5 border-2 border-slate-200 rounded-2xl text-xl font-bold text-left">
+      <span class="text-slate-400 text-sm mr-3 font-mono">${String.fromCharCode(65+i)}</span> ${o}
+    </button>
+  `).join('');
+  document.getElementById('qStatus').textContent = '';
+  document.getElementById('qSubmitBtn').disabled = true;
+  state.qPicked = null;
+  bcSend({ type: 'q.shown', idx: state.qIdx });
+  bcLog(`question.next · q${state.qIdx + 1}`);
+}
+
+function pickAnswer(idx, btn) {
+  document.querySelectorAll('#qOpts .ans-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.qPicked = idx;
+  document.getElementById('qSubmitBtn').disabled = false;
+  document.getElementById('qStatus').textContent = `Selected: ${String.fromCharCode(65 + idx)}`;
+  bcSend({ type: 'selection.change', idx: state.qIdx, opt: idx });
+  bcLog(`selection.change · q${state.qIdx + 1} · opt=${String.fromCharCode(65 + idx)}`);
+}
+
+function submitAnswer() {
+  const q = QUESTIONS[state.qIdx];
+  const correct = state.qPicked === q.correct;
+  if (correct) state.correctCount++;
+  bcSend({ type: 'answer.submit', idx: state.qIdx, opt: state.qPicked, correct });
+  bcLog(`answer.submit · q${state.qIdx + 1} · ${correct ? '✓' : '✗'}`);
+
+  // Show right/wrong feedback briefly, then next
+  const opts = document.querySelectorAll('#qOpts .ans-opt');
+  opts[state.qPicked].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) opts[q.correct].classList.add('correct');
+
+  setTimeout(() => {
+    state.qIdx++;
+    if (state.qIdx >= QUESTIONS.length) {
+      finishAssessment();
+    } else {
+      showQ();
+    }
+  }, 1100);
+}
+
+function finishAssessment() {
+  state.inAssessment = false;
+  document.getElementById('canvasQ').classList.add('hidden');
+  document.getElementById('canvasDone').classList.remove('hidden');
+  document.getElementById('canvasDone').classList.add('flex');
+  document.getElementById('doneCorrect').textContent = `${state.correctCount} of ${QUESTIONS.length}`;
+  confetti();
+  bcSend({ type: 'assessment.complete', correct: state.correctCount, total: QUESTIONS.length });
+  bcLog(`activity.complete · ${state.correctCount}/${QUESTIONS.length}`);
+}
+
+function tutorHint() {
+  if (state.currentScreen !== 'lesson' || !state.inAssessment) return;
+  document.getElementById('canvasHint').classList.remove('hidden');
+  bcSend({ type: 'hint' });
+  bcLog('mod.hint · sent to student');
+  setTimeout(() => document.getElementById('canvasHint').classList.add('hidden'), 5000);
+}
+
+function tutorPause() {
+  state.paused = !state.paused;
+  document.getElementById('canvasPaused').classList.toggle('hidden', !state.paused);
+  bcSend({ type: 'pause', value: state.paused });
+  bcLog(`mod.pause · ${state.paused ? 'on' : 'off'}`);
+}
+
+function tutorEnd() {
+  if (!state.inAssessment) return;
+  finishAssessment();
+  bcLog('session.end · tutor ended');
+}
+
+// ──────────────── BROADCAST CHANNEL (WS-equivalent) ────────────────
+function bcSend(msg) { try { BC.postMessage({ ...msg, _from: ROLE, _t: Date.now() }); } catch(e) {} }
+function bcLog(msg) {
+  const log = document.getElementById('tutorLog');
+  if (log) {
+    const time = new Date().toLocaleTimeString().slice(0,8);
+    log.insertAdjacentHTML('beforeend', `<div>${time} · ${msg}</div>`);
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+BC.onmessage = (e) => {
+  const m = e.data;
+  if (!m || m._from === ROLE) return;
+  if (ROLE === 'student') {
+    // Listen to tutor's commands
+    if (m.type === 'toast')  triggerToast();
+    if (m.type === 'modal')  triggerModal();
+    if (m.type === 'assessment.start') tutorBroadcast();
+    if (m.type === 'hint')   tutorHint();
+    if (m.type === 'pause')  { state.paused = !m.value ? true : !state.paused; document.getElementById('canvasPaused').classList.toggle('hidden', !state.paused); }
+  } else {
+    // Tutor watching student events
+    renderTutorMirror(m);
+    bcLog(`◀ ${m.type} ${JSON.stringify(m)}`);
+  }
+};
+
+function renderTutorMirror(m) {
+  const el = document.getElementById('tutorMirror');
+  if (!el) return;
+  if (m.type === 'joined') el.innerHTML = '<div class="text-emerald-600 font-bold">✓ Student joined the lesson room</div><div class="text-xs text-slate-500 mt-1">Waiting for you to launch an activity.</div>';
+  if (m.type === 'q.shown') el.innerHTML = `<div class="text-xs uppercase tracking-wider text-slate-500">Question ${m.idx + 1} of ${QUESTIONS.length}</div><h3 class="mt-2 font-bold">${QUESTIONS[m.idx].prompt}</h3><div class="mt-3 grid grid-cols-2 gap-2">${QUESTIONS[m.idx].opts.map((o,i)=>`<div data-mirror-opt="${i}" class="px-3 py-2 border-2 border-slate-200 rounded-lg text-sm">${String.fromCharCode(65+i)} · ${o}</div>`).join('')}</div>`;
+  if (m.type === 'selection.change') document.querySelectorAll('[data-mirror-opt]').forEach((b,i) => b.classList.toggle('border-brand', i === m.opt));
+  if (m.type === 'answer.submit') {
+    const opts = document.querySelectorAll('[data-mirror-opt]');
+    if (opts[m.opt]) opts[m.opt].classList.add(m.correct ? 'bg-emerald-50' : 'bg-red-50');
+  }
+  if (m.type === 'assessment.complete') el.innerHTML = `<div class="text-2xl mb-2">🎉</div><h3 class="font-bold">Assessment complete</h3><p class="text-sm text-slate-600 mt-1">${m.correct} of ${m.total} correct</p>`;
+}
+
+// ──────────────── DEMO BAR / HOTKEYS ────────────────
+function toggleDemoBar() {
+  document.getElementById('demoBarPanel').classList.toggle('hidden');
+}
+function openTutorTab() {
+  window.open(location.pathname + '?role=tutor', '_blank', 'width=900,height=720');
+  document.getElementById('demoMode').textContent = 'two-tab';
+}
+function flash(msg) {
+  const el = document.createElement('div');
+  el.className = 'fixed bottom-24 right-4 bg-ink text-white text-sm px-4 py-2.5 rounded-lg shadow-float z-[60] animate-slide-up';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+function resetDemo() {
+  state.snoozesLeft = 2;
+  document.getElementById('snoozeLeft').textContent = '2';
+  document.getElementById('snoozeBtn').disabled = false;
+  document.getElementById('snoozeBtn').classList.remove('opacity-30','cursor-not-allowed');
+  document.getElementById('userMenu').classList.add('hidden');
+  enterHub();
+}
+
+function toggleUserMenu() {
+  document.getElementById('userMenu').classList.toggle('hidden');
+}
+function goToParentHub() {
+  document.getElementById('userMenu').classList.add('hidden');
+  go('parent');
+}
+function signOut() {
+  document.getElementById('userMenu').classList.add('hidden');
+  if (countdownTimer) clearInterval(countdownTimer);
+  go('login');
+}
+
+// Click outside user menu to close
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('userMenu');
+  const btn = document.getElementById('userMenuBtn');
+  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btn) {
+    menu.classList.add('hidden');
+  }
+});
+
+// Keyboard shortcuts for presenter
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'l' || e.key === 'L') triggerModal();
+  if (e.key === 't' || e.key === 'T') triggerToast();
+  if (e.key === 'a' || e.key === 'A') tutorBroadcast();
+  if (e.key === 'h' || e.key === 'H') tutorHint();
+  if (e.key === 'p' || e.key === 'P') tutorPause();
+  if (e.key === 'd' || e.key === 'D') toggleDemoBar();
+});
+
+// ──────────────── BOOT ────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (ROLE === 'tutor') {
+    // Hide all student screens, show tutor remote
+    SCREENS.forEach(s => document.getElementById('screen-' + s).classList.add('hidden-screen'));
+    document.getElementById('tutorRemote').classList.remove('hidden-screen');
+    document.getElementById('demoBar').classList.add('hidden-screen');
+    document.title = 'Brighterly · Tutor Remote';
+    return;
+  }
+  // Student: stay on login until user picks an avatar
+});
+</script>
+
+</body>
+</html>
